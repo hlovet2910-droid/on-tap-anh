@@ -208,7 +208,7 @@ async function home() {
 }
 
 // Footer trang chủ: hiện bản web đang chạy + nút ép lấy bản mới (xóa cache + SW rồi tải lại, cần mạng).
-const WEB_V = 'v6';
+const WEB_V = 'v7';
 const APK_V = (() => { try { return window.AndroidSave && typeof AndroidSave.appVer === 'function' ? AndroidSave.appVer() : ''; } catch (_) { return ''; } })();
 function addFooter() {
   const d = document.createElement('div'); d.className = 'ver';
@@ -246,7 +246,7 @@ function renderGrid() {
   }
   const g = document.createElement('div'); g.className = 'grid';
   imgs.forEach((im, i) => {
-    const img = new Image(); img.src = track(URL.createObjectURL(im.blob)); img.loading = 'lazy'; img.alt = im.name || '';
+    const img = new Image(); img.src = track(URL.createObjectURL(im.thumb || im.blob)); img.loading = 'lazy'; img.decoding = 'async'; img.alt = im.name || '';
     img.onclick = () => openViewer(i);
     g.append(img);
   });
@@ -315,6 +315,33 @@ $('#addSubj').onclick = async () => {
   location.hash = '#s/' + s.id;
 };
 
+// Ảnh lưu vào IndexedDB: cạnh dài tối đa 1600px (đủ nét cho mắt + AI đọc, khớp giới hạn PDF),
+// kèm thumbnail 360px cho lưới để cuộn không khựng.
+const MAX_SIDE = 1600, THUMB_SIDE = 360;
+async function downscale(file) {
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch (_) {
+    bmp = await createImageBitmap(file);
+  }
+  const draw = max => {
+    const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * s));
+    c.height = Math.max(1, Math.round(bmp.height * s));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  };
+  try {
+    const big = Math.max(bmp.width, bmp.height) <= MAX_SIDE ? file : await draw(MAX_SIDE);
+    const thumb = await draw(THUMB_SIDE);
+    return { blob: big || file, thumb: thumb || null };
+  } finally {
+    bmp.close && bmp.close();
+  }
+}
+
 const saveFiles = async files => {
   if (!files.length || !cur) return;
   const sid = cur.subject.id, busy = $('#busy');
@@ -322,7 +349,14 @@ const saveFiles = async files => {
   let n = 0;
   for (const f of files) {
     busy.textContent = 'Đang lưu ' + (++n) + '/' + files.length + '…';
-    const rec = { id: newId(), subjectId: sid, blob: f, name: f.name, note: '', createdAt: Date.now() };
+    let blob = f, thumb = null;
+    try {
+      const r = await downscale(f);
+      blob = r.blob; thumb = r.thumb;
+    } catch (_) {
+      // ảnh lạ (heic/hỏng) -> lưu nguyên bản
+    }
+    const rec = { id: newId(), subjectId: sid, blob, thumb, name: f.name, note: '', createdAt: Date.now() };
     cur.imgs.unshift(rec);
     await tx('images', 'readwrite', st => st.put(rec));
     await new Promise(r => setTimeout(r, 0));

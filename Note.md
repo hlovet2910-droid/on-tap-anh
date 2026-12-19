@@ -48,7 +48,21 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — FIX (2026-12-20, tiếp 5): APK v1.6 — <queries> + PhotoProvider.query()
+## Đang làm — TÍNH NĂNG (2026-12-20, tiếp 6): giới hạn kích thước ảnh + thumbnail cho lưới
+User: ảnh OPPO 3–8MB/tấm, 200–300 tấm sẽ nặng RAM và lưới cuộn khựng; cần resize cạnh dài 1600–2000px khi lưu và tách thumbnail cho lưới.
+### Thiết kế chốt (web v7)
+- `downscale(file)`: `createImageBitmap(file, {imageOrientation:'from-image'})` (tự xoay theo EXIF) → nếu cạnh dài ≤1600 thì **giữ nguyên file gốc** (không nén lại — ảnh chụp từ app đã resize sẵn) → nếu lớn hơn thì canvas cạnh dài 1600 + `toBlob('image/jpeg', 0.85)`; luôn tạo thêm `thumb` cạnh dài 360.
+- Record IndexedDB thêm field `thumb`. `saveFiles()` lưu `{blob, thumb}`; decode lỗi → dùng file gốc, không thumb.
+- `renderGrid()` dùng `im.thumb || im.blob` → lưới chỉ nạp ảnh 360px; viewer và PDF vẫn dùng `im.blob` (1600px, khớp giới hạn PDF).
+- Ảnh cũ (chưa có `thumb`) fallback `blob` — không cần migrate.
+- `WEB_V='v7'`, `sw.js` V='v7'. APK giữ v1.6 (không đổi native).
+### Các bước
+- [x] Cập nhật Note.
+- [ ] Sửa `index.html`: `downscale()`, `saveFiles()`, `renderGrid()`, `WEB_V='v7'`; `sw.js` v7.
+- [ ] Test headless: upload ảnh lớn → blob ≤1600px JPEG, thumb ≤360px, lưới dùng thumb, viewer mở ảnh lớn, PDF vẫn xuất được.
+- [ ] Commit + push, đợi Pages, kiểm live v7.
+
+## ĐÃ XONG (2026-12-20, tiếp 5): APK v1.6 — <queries> + PhotoProvider.query()
 Theo review: Android 11+ giới hạn package visibility (thiếu `<queries>` cho `ACTION_IMAGE_CAPTURE`) và `PhotoProvider.query()` trả `null` khiến vài app camera hỏi tên/dung lượng rồi crash im lặng.
 ### Đã sửa
 - Manifest: thêm `<queries>` cho `android.media.action.IMAGE_CAPTURE` và `GET_CONTENT image/*`; versionCode 7 / 1.6.
