@@ -8,6 +8,15 @@
 <title>Kho ảnh ôn tập</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
+<script>
+window.addEventListener('error', function (e) { showErr(e.message + ' @' + (e.lineno || '')); });
+window.addEventListener('unhandledrejection', function (e) { showErr(String(e.reason)); });
+function showErr(t) {
+  var d = document.getElementById('errbar');
+  if (!d) { d = document.createElement('div'); d.id = 'errbar'; document.documentElement.appendChild(d); }
+  d.textContent = 'LỖI: ' + t;
+}
+</script>
 <style>
 :root{--bg:#0f1117;--card:#1a1d27;--line:#262a38;--txt:#e8eaf0;--mut:#8b90a0;--acc:#6366f1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -44,6 +53,9 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
 .busy[hidden]{display:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2e3d;padding:8px 14px;border-radius:20px;font-size:13px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
+#errbar{position:fixed;top:0;left:0;right:0;z-index:999;background:#b91c1c;color:#fff;font:12px/1.35 monospace;padding:6px 8px;word-break:break-all;white-space:pre-wrap}
+.ver{text-align:center;color:var(--mut);font-size:12px;padding:22px 0 6px}
+.ver a{color:var(--acc);text-decoration:none;margin-left:6px}
 #dlg{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(90vw,360px);font:inherit}
 #dlg::backdrop{background:#000a}
 #dlg h3{margin:0 0 10px;font-size:17px}
@@ -162,6 +174,7 @@ async function home() {
   subs.sort((a, b) => b.createdAt - a.createdAt);
   if (!subs.length) {
     main.innerHTML = '<div class="empty"><b>📚</b>Chưa có môn nào.<br>Bấm “＋ Môn mới” để tạo thư mục đầu tiên.</div>';
+    addFooter();
     return;
   }
   main.innerHTML = '';
@@ -188,6 +201,23 @@ async function home() {
     };
     main.append(d);
   }
+  addFooter();
+}
+
+// Footer trang chủ: hiện bản web đang chạy + nút ép lấy bản mới (xóa cache + SW rồi tải lại, cần mạng).
+const WEB_V = 'v4';
+function addFooter() {
+  const d = document.createElement('div'); d.className = 'ver';
+  d.innerHTML = 'Web ' + WEB_V + ' · <a href="#" id="forceUpd">Tải bản mới</a>';
+  main.append(d);
+  d.querySelector('#forceUpd').onclick = async e => {
+    e.preventDefault();
+    try {
+      await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+      await Promise.all((await navigator.serviceWorker.getRegistrations()).map(r => r.unregister()));
+    } catch (_) {}
+    location.reload();
+  };
 }
 
 async function subject(id) {
@@ -432,7 +462,15 @@ $('#pdfsave').onclick = async () => {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.addEventListener('hashchange', route);
   route();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // SW mới chiếm quyền -> tải lại 1 lần để dùng code mới ngay (chặn lặp bằng sessionStorage).
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (sessionStorage.getItem('sw_reloaded')) return;
+      sessionStorage.setItem('sw_reloaded', '1');
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 })();
 </script>
 </body>

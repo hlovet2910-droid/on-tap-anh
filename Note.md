@@ -48,7 +48,28 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — BUG user báo (2026-12-20): "ấn Môn mới nó không chạy được"
+## Đang làm — BUG (2026-12-20, tiếp): user báo "vẫn chưa được á máy t OPPO Reno4" sau khi v3 đã live
+### Phân tích
+- Web v3 đã live (kiểm bằng curl). Máy user vẫn chạy code cũ (v2: còn `prompt()` → WebView bỏ qua). Lý do nhiều khả năng nhất: **service worker cũ (v2) cache-first trả `index.html` cũ**; thêm nữa khi SW v3 cài, `cache.addAll` fetch theo HTTP cache mặc định → GitHub Pages `max-age=600` → có thể cache lại đúng bản HTML cũ vào cache v3 → kẹt vĩnh viễn vì sw.js không đổi nữa. (Test desktop trước đó dùng profile mới nên không gặp.)
+- WebView OPPO Reno4 (Android 10/11, WebView Chromium mới) chắc chắn hỗ trợ `<dialog>`, không phải lỗi cú pháp JS (vì vẫn thấy nút "＋ Môn mới").
+### Cách sửa (web v4 — KHÔNG cần cài lại APK)
+- `sw.js` **v4**: chiến lược **network-first cho request `mode === 'navigate'`** (online luôn lấy HTML mới, offline fallback `caches.match('./index.html')`), cache-first cho file tĩnh; `install` dùng `new Request(u, { cache: 'reload' })` để bỏ qua HTTP cache; vẫn `skipWaiting` + `clients.claim` + xóa cache cũ.
+- `index.html`: thêm hằng `WEB_V = 'v4'`; **footer trang chủ** hiện `Web v4 · Tải bản mới` (link "Tải bản mới" = xóa hết cache + unregister SW + reload → ép lấy bản mới khi có mạng). Thêm **auto-reload 1 lần** khi SW mới chiếm quyền (`controllerchange`, chặn bằng `sessionStorage`).
+- Thêm **banner lỗi đỏ** đầu trang: script nhỏ trong `<head>` bắt `error` + `unhandledrejection` → hiện `LỖI: ...` (#errbar) để user chụp gửi nếu còn lỗi.
+- Hướng dẫn user: mở app **có mạng** → vuốt tắt hẳn app → mở lại (2 lần mở) → trang chủ phải thấy dòng **"Web v4"** ở cuối; nếu thấy thì bấm ＋ Môn mới; nếu không thấy hoặc có banner đỏ → gửi ảnh chụp màn hình.
+### Các bước
+- [x] Cập nhật Note.
+- [x] Sửa sw.js **v4** (network-first cho navigate + `cache: 'reload'` khi install + fallback cache khi offline).
+- [x] Sửa index.html: `WEB_V = 'v4'`, `addFooter()` (footer trang chủ "Web v4 · Tải bản mới", link xóa cache + unregister SW + reload), auto-reload 1 lần khi `controllerchange` (chặn bằng `sessionStorage.sw_reloaded`), banner lỗi `#errbar` (script nhỏ trong `<head>` bắt `error` + `unhandledrejection`), CSS `.ver`, `#errbar`.
+- [x] Test local headless (profile mới, `%TEMP%\pwa-test\v4-test.mjs`) — PASS:
+  - Footer "Web v4 · Tải bản mới"; tự reload 1 lần khi SW mới chiếm quyền (`sw_reloaded=1`), không lặp; không có banner lỗi.
+  - ＋ Môn mới → dialog mở → nhập "Vật lý đại cương" → Lưu → tạo môn, vào đúng môn; back về home còn 1 môn.
+  - **Offline** (Network.emulateNetworkConditions offline) → reload vẫn load đủ trang chủ + 1 môn + footer từ cache.
+  - Online lại → reload bình thường; bấm "Tải bản mới" → xóa cache, unregister, reload, SW cài lại (cache 'v4'), dữ liệu còn nguyên.
+- [x] Commit + push web v4, đợi Pages build, kiểm live (`Web v4`, `navigate`, `cache: 'reload'`).
+- [ ] User test trên OPPO Reno4: mở app CÓ MẠNG → vuốt tắt hẳn app → mở lại → cuối trang chủ phải thấy **"Web v4"**. Nếu không thấy hoặc thấy banner đỏ → xin ảnh chụp màn hình.
+
+## ĐÃ XONG (2026-12-20): BUG "ấn Môn mới nó không chạy được" (v3 — nhưng máy user chưa nhận được, xem mục trên)
 ### Nguyên nhân (đã xác định)
 - Trong APK (Android WebView), `window.prompt()` / `confirm()` / `alert()` **không hoạt động** nếu không gắn `WebChromeClient` override `onJsPrompt/onJsConfirm/onJsAlert` → `prompt()` trả `null` ngay lập tức → bấm "＋ Môn mới" không có gì xảy ra. `confirm()` trả `false` → nút xóa môn / xóa ảnh cũng không chạy. (Bản Chrome PWA thì không bị vì Chrome có dialog riêng.)
 ### Cách sửa (web-only, không cần build lại APK)
