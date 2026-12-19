@@ -57,7 +57,8 @@ Thêm: **xoay theo EXIF** (`android.media.ExifInterface`, 90/180/270) trước k
 - APK v1.5: versionCode 6, `APP_VER="1.5"`; web giữ nguyên v6 (không đổi gì phía web).
 ### Các bước
 - [x] Sửa `PhotoProvider.openFile` (mode), `MainActivity` (EXIF + scale + Toast + camUri trong savedInstanceState), manifest versionCode 6 / 1.5.
-- [ ] Build + verify APK v1.5, release `apk-v1.5`, push.
+- [x] Build `apk/OnTap-v1.5.apk` **25,384 bytes** — verify v2+v3 OK, cùng cert, badging versionCode 6/1.5, dex có `ExifInterface` + `Toast` + `camUri`.
+- [x] Release **`apk-v1.5`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.5/OnTap-v1.5.apk — 200, hash trùng; đã commit + push.
 - [ ] (Đề xuất tiếp, chưa làm) Backup/restore dữ liệu; nén ảnh thư viện khi lưu; nút "Tải xuống" từng ảnh trong APK.
 
 ## ĐÃ XONG (2026-12-20, tiếp 3): "ấn nút camera vẫn chỉ chọn ảnh" (OPPO Reno4, APK)
