@@ -67,7 +67,7 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Xóa ảnh: viewer → Xóa ảnh → dialog "Xóa ảnh?" (input ẩn) → Hủy → ảnh còn; OK → ảnh bị xóa, viewer đóng, môn rỗng.
   - Xóa môn: dialog "Xóa môn?" msg có tên môn + số ảnh → OK → về trang chủ rỗng.
   - Ảnh chụp dialog: bố cục gọn (tiêu đề, ô nhập, Hủy / Lưu).
-- [x] Commit + push web v3 (không đổi APK: APK tự nhận web mới). Cập nhật Note kết quả.
+- [x] Commit + push web v3 (`ba17b70`, không đổi APK: APK tự nhận web mới). Đợi Pages build (~2-3 phút, có lúc lâu hơn) rồi kiểm live: `askConfirm` có, không còn `prompt(`, `sw.js` V='v3' → **đã live**. Ghi chú: nếu Pages kẹt "building" lâu, gọi `gh api -X POST repos/hlovet2910-droid/on-tap-anh/pages/builds` để rebuild.
 - Lưu ý cho user: trên APK, sau khi web v3 lên Pages cần **mở app khi có mạng 2 lần** (lần 1 tải SW v3, lần 2 dùng index.html mới) hoặc vuốt tắt app rồi mở lại.
 
 ## ĐÃ XONG (2026-12-20): xuất toàn bộ ảnh 1 môn thành 1 file PDF để đưa AI đọc 1 lần
