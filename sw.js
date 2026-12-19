@@ -1,5 +1,5 @@
 // Mỗi lần sửa index.html thì tăng V để bản cài trên điện thoại nhận code mới.
-const V = 'v1';
+const V = 'v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

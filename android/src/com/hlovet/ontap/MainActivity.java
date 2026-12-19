@@ -2,15 +2,25 @@ package com.hlovet.ontap;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private static final String HOST = "hlovet2910-droid.github.io";
@@ -40,6 +50,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(new Bridge(), "AndroidSave");
         setContentView(web);
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(START_URL);
@@ -65,5 +76,64 @@ public class MainActivity extends Activity {
                     else MainActivity.super.onBackPressed();
                 }
             });
+    }
+
+    // Cầu nối cho nút "Lưu về máy" của file PDF: JS gọi begin(name) -> write(base64 nhiều lần) -> end().
+    private class Bridge {
+        private OutputStream os;
+        private String name;
+
+        @JavascriptInterface
+        public boolean begin(String n) {
+            close();
+            name = n == null ? "OnTap.pdf" : n.replaceAll("[^A-Za-z0-9._-]", "_");
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) return false;
+                    os = getContentResolver().openOutputStream(uri);
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) return false;
+                    os = new FileOutputStream(new File(dir, name));
+                }
+                return os != null;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean write(String b64) {
+            if (os == null) return false;
+            try {
+                os.write(Base64.decode(b64, Base64.DEFAULT));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String end() {
+            boolean ok = os != null;
+            close();
+            if (!ok) return "";
+            if (Build.VERSION.SDK_INT >= 29) return "Downloads/" + name;
+            File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            return dir == null ? name : new File(dir, name).getAbsolutePath();
+        }
+
+        private void close() {
+            try {
+                if (os != null) os.close();
+            } catch (Exception ignored) {
+            }
+            os = null;
+        }
     }
 }

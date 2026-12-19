@@ -44,6 +44,10 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
 .busy[hidden]{display:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2e3d;padding:8px 14px;border-radius:20px;font-size:13px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
+#pdfbar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:6px;background:#232838;border:1px solid var(--line);border-radius:14px;padding:8px;font-size:13px;box-shadow:0 6px 24px #0008}
+#pdfbar[hidden]{display:none}
+#pdfbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
+#pdfbar button{padding:8px 10px}
 </style>
 </head>
 <body>
@@ -51,6 +55,7 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
   <button id="back" class="icon" hidden aria-label="Quay lại">←</button>
   <h1 id="title">Kho ảnh ôn tập</h1>
   <button id="addSubj" class="acc" hidden>＋ Môn mới</button>
+  <button id="expPdf" hidden>⤓ PDF</button>
   <button id="addImg" class="acc" hidden>＋ Ảnh</button>
 </header>
 <main id="main"></main>
@@ -70,6 +75,12 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
       <button id="vdel" class="danger">Xóa ảnh</button>
     </div>
   </div>
+</div>
+<div id="pdfbar" hidden>
+  <span>PDF xong: <b id="pdfinfo"></b></span>
+  <button id="pdfsave" class="acc">Lưu về máy</button>
+  <button id="pdfshare" hidden>Chia sẻ</button>
+  <button id="pdfclose" class="icon" aria-label="Đóng">✕</button>
 </div>
 <div id="busy" class="busy" hidden></div>
 <div id="toast" class="toast"></div>
@@ -111,6 +122,7 @@ async function home() {
   closeViewer(); cur = null; revoke();
   title.textContent = 'Kho ảnh ôn tập';
   $('#back').hidden = true; $('#addImg').hidden = true; $('#addSubj').hidden = false;
+  $('#expPdf').hidden = true; $('#pdfbar').hidden = true;
   const subs = await tx('subjects', 'readonly', s => s.getAll());
   const imgs = await tx('images', 'readonly', s => s.getAll());
   subs.sort((a, b) => b.createdAt - a.createdAt);
@@ -145,7 +157,7 @@ async function home() {
 }
 
 async function subject(id) {
-  closeViewer();
+  closeViewer(); $('#pdfbar').hidden = true;
   const s = await tx('subjects', 'readonly', st => st.get(id));
   if (!s) { location.hash = ''; return; }
   const imgs = (await tx('images', 'readonly', st => st.index('subjectId').getAll(id))).sort((a, b) => b.createdAt - a.createdAt);
@@ -159,6 +171,7 @@ function renderGrid() {
   revoke();
   main.innerHTML = '';
   const { imgs } = cur;
+  $('#expPdf').hidden = !imgs.length;
   if (!imgs.length) {
     main.innerHTML = '<div class="empty"><b>🖼️</b>Môn này chưa có ảnh.<br>Bấm “＋ Ảnh” để tải ảnh lên.</div>';
     return;
@@ -251,6 +264,133 @@ $('#pick').onchange = async () => {
   busy.hidden = true;
   renderGrid();
   hint('Đã thêm ' + files.length + ' ảnh');
+};
+
+// ---- Xuất toàn bộ ảnh của môn thành 1 file PDF nhiều trang (mỗi ảnh 1 trang, kèm ghi chú) để đưa AI đọc ----
+let lastPdf = null;
+const wrapLines = (ctx, text, maxW) => {
+  const out = [];
+  for (const para of text.split(/\r?\n/)) {
+    if (!para.trim()) { out.push(''); continue; }
+    let line = '';
+    for (const word of para.split(/\s+/)) {
+      const t = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(t).width > maxW) { out.push(line); line = word; } else line = t;
+    }
+    out.push(line);
+  }
+  return out;
+};
+
+async function imgToJpeg(im) {
+  const bmp = await createImageBitmap(im.blob);
+  const sc = Math.min(1, 1600 / bmp.width);
+  const w = Math.max(1, Math.round(bmp.width * sc)), h = Math.max(1, Math.round(bmp.height * sc));
+  const note = (im.note || '').trim(), fs = 26, lineH = 38, pad = 20;
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = fs + 'px sans-serif';
+  const lines = note ? wrapLines(m, note, w - pad * 2) : [];
+  const noteH = lines.length ? lines.length * lineH + pad * 2 : 0;
+  const c = document.createElement('canvas'); c.width = w; c.height = h + noteH;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h + noteH);
+  ctx.drawImage(bmp, 0, 0, w, h);
+  if (bmp.close) bmp.close();
+  if (lines.length) {
+    ctx.fillStyle = '#111'; ctx.font = fs + 'px sans-serif'; ctx.textBaseline = 'top';
+    lines.forEach((l, i) => ctx.fillText(l, pad, h + pad + i * lineH));
+  }
+  const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob lỗi')), 'image/jpeg', 0.9));
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height };
+}
+
+function buildPdf(pages) {
+  const enc = new TextEncoder();
+  const chunks = []; let pos = 0;
+  const put = d => { const u = typeof d === 'string' ? enc.encode(d) : d; chunks.push(u); pos += u.length; };
+  const n = pages.length, infoN = 3 + n * 3, offs = new Array(infoN + 1).fill(0), PW = 595.28;
+  const start = num => { offs[num] = pos; put(num + ' 0 obj\n'); };
+  put('%PDF-1.4\n'); put(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+  start(1); put('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  start(2); put('<< /Type /Pages /Kids [' + pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + n + ' >>\nendobj\n');
+  pages.forEach((p, i) => {
+    const pn = 3 + i * 3, cn = pn + 1, imn = pn + 2;
+    const pw = PW.toFixed(2), ph = +(PW * p.h / p.w).toFixed(2);
+    const content = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q\n';
+    start(pn); put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 ' + imn + ' 0 R >> >> /Contents ' + cn + ' 0 R >>\nendobj\n');
+    start(cn); put('<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream\nendobj\n');
+    start(imn); put('<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.bytes.length + ' >>\nstream\n');
+    put(p.bytes); put('\nendstream\nendobj\n');
+  });
+  start(infoN); put('<< /Producer (On Tap) /Title (On Tap PDF) >>\nendobj\n');
+  const size = infoN + 1, xref = pos;
+  let x = 'xref\n0 ' + size + '\n0000000000 65535 f \n';
+  for (let k = 1; k < size; k++) x += String(offs[k]).padStart(10, '0') + ' 00000 n \n';
+  put(x);
+  put('trailer\n<< /Size ' + size + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
+const pdfName = (name, n) => {
+  const d = new Date(), p = x => String(x).padStart(2, '0');
+  const slug = (name || 'mon').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'mon';
+  return 'OnTap-' + slug + '-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + n + 'anh.pdf';
+};
+
+$('#expPdf').onclick = async () => {
+  if (!cur || !cur.imgs.length) return;
+  const busy = $('#busy'); busy.hidden = false;
+  try {
+    const list = [...cur.imgs].sort((a, b) => a.createdAt - b.createdAt);
+    const pages = [];
+    for (let i = 0; i < list.length; i++) {
+      busy.textContent = 'Đang tạo PDF ' + (i + 1) + '/' + list.length + '…';
+      await new Promise(r => setTimeout(r, 0));
+      pages.push(await imgToJpeg(list[i]));
+    }
+    busy.textContent = 'Đang ghép PDF…';
+    await new Promise(r => setTimeout(r, 0));
+    const blob = buildPdf(pages);
+    lastPdf = { blob, name: pdfName(cur.subject.name, list.length) };
+    $('#pdfinfo').textContent = list.length + ' ảnh · ' + (blob.size / 1048576).toFixed(1) + ' MB';
+    const f = new File([blob], lastPdf.name, { type: 'application/pdf' });
+    $('#pdfshare').hidden = !(navigator.canShare && navigator.canShare({ files: [f] }));
+    $('#pdfbar').hidden = false;
+  } catch (e) {
+    alert('Lỗi tạo PDF: ' + (e && e.message || e));
+  }
+  busy.hidden = true;
+};
+
+$('#pdfclose').onclick = () => { $('#pdfbar').hidden = true; };
+$('#pdfshare').onclick = () => {
+  if (!lastPdf) return;
+  const f = new File([lastPdf.blob], lastPdf.name, { type: 'application/pdf' });
+  navigator.share({ files: [f], title: lastPdf.name }).catch(() => {});
+};
+$('#pdfsave').onclick = async () => {
+  if (!lastPdf) return;
+  const { blob, name } = lastPdf;
+  if (window.AndroidSave) {
+    try {
+      if (!AndroidSave.begin(name)) throw new Error('không mở được file');
+      const buf = new Uint8Array(await blob.arrayBuffer()), CH = 192 * 1024;
+      for (let o = 0; o < buf.length; o += CH) {
+        const sub = buf.subarray(o, o + CH); let s = '';
+        for (let i = 0; i < sub.length; i += 0x8000) s += String.fromCharCode.apply(null, sub.subarray(i, i + 0x8000));
+        if (!AndroidSave.write(btoa(s))) throw new Error('ghi file lỗi');
+      }
+      hint('Đã lưu: ' + AndroidSave.end());
+    } catch (e) {
+      try { AndroidSave.end(); } catch (_) {}
+      hint('Lỗi lưu PDF: ' + (e && e.message || e));
+    }
+  } else {
+    const u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 10000);
+    hint('Đã tải ' + name);
+  }
 };
 
 (async () => {

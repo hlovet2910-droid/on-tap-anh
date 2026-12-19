@@ -49,7 +49,44 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
 ## Đang làm
-- (trống) — APK v1.0 đã build + phát hành (link tải ở mục "Cách cài lên Android — CÁCH A"). Chờ user cài trên điện thoại thật và báo lỗi (nếu có).
+- (trống) — v1.1 web + APK đã xong (xuất PDF). Chờ user cài APK v1.1 và thử xuất PDF trên điện thoại thật.
+
+## ĐÃ XONG (2026-12-20): xuất toàn bộ ảnh 1 môn thành 1 file PDF để đưa AI đọc 1 lần
+User: "có tính năng tải 1 lần toàn bộ ảnh thành 1 file để AI đọc toàn bộ 1 lần chưa" → ĐÃ CÓ (v1.1).
+### Thiết kế chốt
+- Xuất **1 file PDF nhiều trang** (AI chat nào cũng đọc được 1 file PDF: ChatGPT, Gemini, Claude), thay vì ZIP (nhiều AI không đọc được ZIP).
+- Nút **"⤓ PDF"** trong header màn hình môn (chỉ hiện khi môn có ảnh).
+- Mỗi ảnh = 1 trang PDF, **xếp theo thứ tự cũ → mới** (đúng thứ tự bài giảng). Ảnh scale tối đa rộng 1600px, JPEG quality 0.9 (đủ nét cho AI đọc chữ, file gọn).
+- Ảnh nào có **ghi chú** → vẽ thêm phần ghi chú (chữ đen nền trắng, font sans-serif, tự xuống dòng, 26px) nối bên dưới ảnh **trong cùng trang JPEG** (khỏi phải nhúng font Unicode vào PDF).
+- Tự viết PDF writer bằng JS thuần (không thư viện): PDF 1.4, mỗi trang 3 object (Page, Contents, Image DCTDecode), xref table chuẩn, `/Filter /DCTDecode`.
+- Xuất xong hiện thanh dưới cùng: **"Lưu về máy"** + **"Chia sẻ"** (nếu máy hỗ trợ Web Share) + ✕. 
+  - Web/Chrome: `a.download` blob.
+  - APK (WebView): `a.download` blob KHÔNG chạy → thêm **JS bridge `AndroidSave`** trong `MainActivity.java`: `begin(name)` mở MediaStore Downloads (API 29+; API 24-28 ghi vào `Android/data/com.hlovet.ontap/files/Download/`), `write(base64)` ghi chunk 192KB, `end()` đóng và trả đường dẫn.
+- Tên file: `OnTap-<tên môn đã bỏ dấu/ký tự lạ>-<yyyyMMdd>-<N>anh.pdf`.
+- File tên có dấu tiếng Việt cho AI đọc vẫn được nhưng bỏ dấu cho chắc.
+
+### Các bước (TẤT CẢ XONG)
+- [x] Cập nhật Note.
+- [x] Sửa `index.html`: nút `⤓ PDF` trong header (id `expPdf`, chỉ hiện khi môn có ảnh), `wrapLines`, `imgToJpeg`, `buildPdf`, `pdfName`, `exportPdf` (gán `$('#expPdf').onclick`), thanh `#pdfbar` (Lưu về máy / Chia sẻ / ✕), gọi bridge `AndroidSave.begin/write/end` (chunk base64 192KB) nếu có, không có thì `a.download` blob. CSS `#pdfbar` cố định dưới cùng. Ẩn `#expPdf`/`#pdfbar` khi về trang chủ hoặc đổi môn.
+- [x] `sw.js`: `V` 'v1' → **'v2'** (điện thoại nhận bản web mới).
+- [x] `MainActivity.java`: thêm `web.addJavascriptInterface(new Bridge(), "AndroidSave")`; `Bridge` có `begin(name)` (API 29+: MediaStore Downloads/RELATIVE_PATH Downloads; API 24-28: `getExternalFilesDir(DIRECTORY_DOWNLOADS)`), `write(base64)`, `end()` trả đường dẫn; tên file được lọc `[^A-Za-z0-9._-]` → `_`. Manifest: versionCode 2, versionName 1.1.
+- [x] Test local bằng Chrome headless mới (script `%TEMP%\pwa-test\pdf-test.mjs` + `checkpdf.py`, profile tạm mới, `Browser.setDownloadBehavior` vào `%TEMP%\pwa-test\dl`):
+  - Chưa có ảnh: nút PDF ẩn. Up 3 ảnh: nút PDF hiện.
+  - Ghi chú cho `bai-2`, `bai-3` → bấm `⤓ PDF` → thanh "PDF xong: 3 ảnh · 0.1 MB", busy ẩn.
+  - Bấm "Lưu về máy" → tải về `OnTap-Giai-tich-2-20261220-3anh.pdf` (133,790 bytes; tên môn có dấu → bỏ dấu thành `Giai-tich-2`).
+  - Kiểm PDF bằng Python thuần + pypdf: header `%PDF-1.4`, có `%%EOF`, `startxref` trỏ đúng `xref`, **12 object, 0 offset sai**, **3 trang / 3 ảnh DCTDecode**, độ dài stream khớp, JPEG kết thúc `FFD9`, MediaBox trang không ghi chú 595.28×793.71, trang có ghi chú cao hơn (845.3). pypdf đọc được 3 trang.
+  - Trích JPEG từng trang ra xem bằng mắt: trang 2 là ảnh `bai-2` + dòng ghi chú "Bai 2: gioi han va lien tuc" vẽ đúng dưới ảnh, nền trắng chữ đen. Thứ tự trang đúng cũ → mới (bai-1, bai-2, bai-3). Ảnh màn hình thanh pdfbar ổn.
+- [x] Build lại APK: `OnTap-v1.1.apk` **25,386 bytes** (versionCode 2 / versionName 1.1, cùng cert SHA-256 `f906...3309`), `apksigner verify -v` OK (v2+v3), `aapt2 dump badging` đúng; `classes.dex` có chuỗi `AndroidSave`. Đã tạo release **`apk-v1.1`** (link trả 200).
+- [x] Commit + push web v2 + android v1.1 + Note.md.
+
+### Cách dùng tính năng xuất PDF (cho user)
+1. Mở app (APK v1.1 hoặc bản web ít nhất v2) → vào môn → bấm **`⤓ PDF`**.
+2. Đợi "Đang tạo PDF i/N…" → hiện thanh **"PDF xong: N ảnh · x MB"**.
+3. Bấm **Lưu về máy** → APK lưu vào `Downloads/OnTap-<mon>-<ngày>-<N>anh.pdf`; trên Chrome thì tải về thư mục Downloads. (Ở Chrome Android còn có nút **Chia sẻ** để gửi thẳng file cho app AI.)
+4. Mở app AI (ChatGPT / Gemini) → đính kèm file PDF vừa lưu → yêu cầu "tóm tắt nội dung ôn thi từ các ảnh bài giảng này".
+- Ghi chú từng ảnh đã gõ trong app sẽ được in kèm ngay dưới ảnh tương ứng trong PDF.
+- Ảnh trong PDF: rộng tối đa 1600px, JPEG q0.9 (ướt ~40-60KB/trang ảnh chụp slide; ảnh chụp điện thoại lớn hơn nhiều, ước 200-500KB/trang) → 50 ảnh ~ 10-25MB.
+- Giới hạn: ảnh rất dài (screenshot dài) sẽ thành trang PDF rất dài; chưa có tùy chọn chia nhỏ PDF theo số trang; WebView APK không có nút Chia sẻ (tự ẩn) — phải Lưu về máy rồi đính kèm tay.
 
 ## ĐÃ XONG (2026-12-20): đóng gói thêm file APK, bên trong vẫn là web — tag `apk-v1.0`
 User hỏi: "có cách nào trực tiếp tải file apk nhưng bên trong vẫn là web không" → CÓ: bọc web bằng **Android WebView** (1 Activity, load thẳng URL GitHub Pages).
@@ -95,7 +132,7 @@ gh release create apk-v1.1 "apk\OnTap-v1.1.apk" --title "APK v1.1" --notes "..."
 
 ## Sẽ làm
 - [ ] User test trên điện thoại thật: cài PWA, tạo môn, up ảnh từ thư viện/camera, ghi chú, tắt mạng mở lại xem còn chạy không.
-- [ ] (Sau) Tính năng AI: dán Gemini API key, bấm 1 nút đọc toàn bộ ảnh của môn → tóm tắt ôn thi. Ghi chú từng ảnh cũng đưa vào prompt. (Hướng: gọi `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` với inline_data base64 từ blob; key lưu localStorage.)
+- [ ] (Sau, ưu tiên thấp) Tính năng AI trong app: dán Gemini API key, bấm 1 nút đọc toàn bộ ảnh của môn → tóm tắt ôn thi. **User đã có cách thay thế: xuất PDF (v1.1) rồi đưa file cho AI ngoài — chỉ làm nếu user vẫn muốn AI trong app.** (Hướng: gọi `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` với inline_data base64; key lưu localStorage.)
 - [ ] (Sau) Xuất/nhập toàn bộ dữ liệu (backup) phòng khi xóa trình duyệt mất ảnh — nên làm trước khi dùng thật nhiều.
 - [ ] (Sau) Nút Back Android khi đang mở ảnh to: chặn để chỉ đóng viewer thay vì về trang chủ (dùng `history.pushState` trong `openViewer` + `popstate`).
 
@@ -107,11 +144,12 @@ python -m http.server 8080
 Mở `http://localhost:8080` (localhost được tính là HTTPS nên service worker + cài PWA chạy được).
 
 ## Cách cài lên Android — CÁCH A: file APK (khuyên dùng)
-1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.0/OnTap-v1.0.apk** → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.)
+1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.1/OnTap-v1.1.apk** (bản mới nhất, có xuất PDF; nếu đã cài v1.0 thì cài đè lên, giữ nguyên dữ liệu) → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.) Bản cũ: `.../releases/download/apk-v1.0/OnTap-v1.0.apk`.
 2. Mở app **"Ôn tập"** (icon cuốn sách tím) — lần đầu cần có mạng để tải web; sau đó offline vẫn chạy nhờ service worker.
 3. Bấm **"＋ Môn mới"** → nhập tên môn → **"＋ Ảnh"** để thêm ảnh (chọn nhiều ảnh, hoặc chụp ảnh mới).
 4. **QUAN TRỌNG:** kho ảnh của APK nằm riêng trong app (WebView), KHÔNG dùng chung với bản Chrome PWA. Nên chọn 1 cách để up ảnh (khuyên dùng APK). Cài đè APK mới (cùng keystore) giữ nguyên dữ liệu; gỡ app/xóa dữ liệu app = mất ảnh.
-5. Trong APK: nút Back Android khi đang xem ảnh sẽ **đóng ảnh** (không thoát app); nút "Chia sẻ" tự ẩn (WebView không hỗ trợ); nút "Tải xuống" chưa hoạt động trong APK.
+5. Trong APK: nút Back Android khi đang xem ảnh sẽ **đóng ảnh** (không thoát app); nút "Chia sẻ" tự ẩn (WebView không hỗ trợ); nút "Tải xuống" từng ảnh chưa hoạt động trong APK (nút **⤓ PDF → Lưu về máy** thì chạy được nhờ bridge `AndroidSave`).
+6. Xuất PDF để đưa AI: vào môn → **⤓ PDF** → **Lưu về máy** → file ở `Downloads/OnTap-<mon>-<ngày>-<N>anh.pdf` → mở ChatGPT/Gemini đính kèm file đó.
 
 ## Cách cài lên Android — CÁCH B: PWA qua Chrome (bản cũ, vẫn dùng được)
 1. Mở **https://hlovet2910-droid.github.io/on-tap-anh/** bằng **Chrome** trên điện thoại.
