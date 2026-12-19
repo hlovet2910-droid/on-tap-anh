@@ -55,7 +55,7 @@ Theo review: Android 11+ giới hạn package visibility (thiếu `<queries>` ch
 - `PhotoProvider.query()`: trả `MatrixCursor` với `OpenableColumns.DISPLAY_NAME` + `SIZE` (thay vì `null`).
 - `APP_VER="1.6"` (footer hiện "APK 1.6").
 ### Còn chờ user
-- Cài **APK v1.6**, mở app: footer phải ghi **"Web v6 · APK 1.6"**. Bấm 📷:
+- Cài **APK v1.6** (https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.6/OnTap-v1.6.apk, 29,481 bytes, hash khớp, versionCode 7, manifest có `<queries>`, dex có `MatrixCursor`), mở app: footer phải ghi **"Web v6 · APK 1.6"**. Bấm 📷:
   - Camera mở → xong.
   - Hiện Toast "Không mở được camera: …" → gửi nguyên văn Toast (đây là chìa khoá chẩn đoán).
   - Không có Toast, không có gì xảy ra → nhiều khả năng ColorOS chặn; bước tiếp theo là phương án chụp trong app (getUserMedia trong WebView + quyền CAMERA runtime) thay vì gọi app camera ngoài.
