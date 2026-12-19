@@ -48,8 +48,27 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm
-- (trống) — v1.1 web + APK đã xong (xuất PDF). Chờ user cài APK v1.1 và thử xuất PDF trên điện thoại thật.
+## Đang làm — BUG user báo (2026-12-20): "ấn Môn mới nó không chạy được"
+### Nguyên nhân (đã xác định)
+- Trong APK (Android WebView), `window.prompt()` / `confirm()` / `alert()` **không hoạt động** nếu không gắn `WebChromeClient` override `onJsPrompt/onJsConfirm/onJsAlert` → `prompt()` trả `null` ngay lập tức → bấm "＋ Môn mới" không có gì xảy ra. `confirm()` trả `false` → nút xóa môn / xóa ảnh cũng không chạy. (Bản Chrome PWA thì không bị vì Chrome có dialog riêng.)
+### Cách sửa (web-only, không cần build lại APK)
+- Bỏ hẳn `prompt/confirm/alert`, thay bằng **dialog trong trang** `<dialog id="dlg">` + 2 hàm `askText(title, value)` (nhập tên) và `askConfirm(title, msg, okLabel)` (xác nhận xóa) trả Promise, có nút Hủy/OK, Enter để OK, Esc = hủy.
+- Thay 4 chỗ: thêm môn, đổi tên môn, xóa môn, xóa ảnh. `alert` lỗi PDF → `hint()` (toast).
+- Tăng `V` trong `sw.js` v2 → **v3**. APK v1.0/v1.1 load URL live nên tự nhận web mới (mở app 2 lần cho SW cập nhật); không cần build APK mới.
+### Các bước
+- [x] Cập nhật Note.
+- [x] Sửa `index.html`: CSS `#dlg` + `::backdrop`, HTML `<dialog id="dlg">` (form method=dialog; nút Hủy `type=button` gọi `dlg.close('cancel')`, nút Lưu `type=submit value="ok"`; input `enterkeyhint="done"`), JS `askText(title, value)` / `askConfirm(title, msg, okLabel)` trả Promise (chỉ chấp nhận khi `dlg.returnValue === 'ok'`, Esc → '' → coi như hủy), thay 4 chỗ: thêm môn, đổi tên môn, xóa môn, xóa ảnh; `alert` lỗi PDF → `hint()`. `grep \b(prompt|confirm|alert)\(` = 0 kết quả.
+- [x] `sw.js`: `V` → **'v3'**.
+- [x] Test local Chrome headless (script `%TEMP%\pwa-test\dlg-test.mjs`, profile mới) — PASS hết:
+  - Bấm ＋ Môn mới → dialog mở, title "Tên môn mới", input hiện; bấm Hủy → dialog đóng, 0 môn.
+  - Nhập "Giải tích 2" → Lưu → vào môn, header "Giải tích 2", dialog đóng. (Tên có dấu OK.)
+  - Tên toàn khoảng trắng → không tạo môn.
+  - ✏️ đổi tên → dialog "Đổi tên môn", input điền sẵn tên cũ → sửa "Giải tích 3" → Lưu → tên đổi.
+  - Xóa ảnh: viewer → Xóa ảnh → dialog "Xóa ảnh?" (input ẩn) → Hủy → ảnh còn; OK → ảnh bị xóa, viewer đóng, môn rỗng.
+  - Xóa môn: dialog "Xóa môn?" msg có tên môn + số ảnh → OK → về trang chủ rỗng.
+  - Ảnh chụp dialog: bố cục gọn (tiêu đề, ô nhập, Hủy / Lưu).
+- [x] Commit + push web v3 (không đổi APK: APK tự nhận web mới). Cập nhật Note kết quả.
+- Lưu ý cho user: trên APK, sau khi web v3 lên Pages cần **mở app khi có mạng 2 lần** (lần 1 tải SW v3, lần 2 dùng index.html mới) hoặc vuốt tắt app rồi mở lại.
 
 ## ĐÃ XONG (2026-12-20): xuất toàn bộ ảnh 1 môn thành 1 file PDF để đưa AI đọc 1 lần
 User: "có tính năng tải 1 lần toàn bộ ảnh thành 1 file để AI đọc toàn bộ 1 lần chưa" → ĐÃ CÓ (v1.1).

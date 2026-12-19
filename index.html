@@ -44,6 +44,11 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
 .busy[hidden]{display:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2e3d;padding:8px 14px;border-radius:20px;font-size:13px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
+#dlg{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(90vw,360px);font:inherit}
+#dlg::backdrop{background:#000a}
+#dlg h3{margin:0 0 10px;font-size:17px}
+#dlg p{margin:0 0 14px;color:var(--mut);white-space:pre-line}
+#dlg input{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin-bottom:14px}
 #pdfbar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:6px;background:#232838;border:1px solid var(--line);border-radius:14px;padding:8px;font-size:13px;box-shadow:0 6px 24px #0008}
 #pdfbar[hidden]{display:none}
 #pdfbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
@@ -76,6 +81,17 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
     </div>
   </div>
 </div>
+<dialog id="dlg">
+  <form method="dialog">
+    <h3 id="dlgTitle"></h3>
+    <p id="dlgMsg"></p>
+    <input id="dlgInput" type="text" autocomplete="off" enterkeyhint="done">
+    <div class="row">
+      <button type="button" id="dlgNo">Hủy</button>
+      <button type="submit" id="dlgOk" value="ok" class="acc">OK</button>
+    </div>
+  </form>
+</dialog>
 <div id="pdfbar" hidden>
   <span>PDF xong: <b id="pdfinfo"></b></span>
   <button id="pdfsave" class="acc">Lưu về máy</button>
@@ -104,6 +120,24 @@ const flushNote = () => {
   const { im, v } = pending; pending = null; clearTimeout(nt);
   if ((im.note ?? '') !== v) { im.note = v; tx('images', 'readwrite', st => st.put(im)); }
 };
+
+// Dialog trong trang (WebView APK khong chay prompt/confirm/alert neu thieu WebChromeClient).
+const dlg = $('#dlg');
+function askText(title, value) {
+  $('#dlgTitle').textContent = title; $('#dlgMsg').hidden = true;
+  const inp = $('#dlgInput'); inp.hidden = false; inp.value = value || '';
+  $('#dlgNo').textContent = 'Hủy'; $('#dlgOk').textContent = 'Lưu';
+  dlg.returnValue = ''; dlg.showModal(); inp.focus(); inp.select();
+  return new Promise(res => { dlg.onclose = () => res(dlg.returnValue === 'ok' ? inp.value.trim() : null); });
+}
+function askConfirm(title, msg, okLabel) {
+  $('#dlgTitle').textContent = title; $('#dlgMsg').textContent = msg; $('#dlgMsg').hidden = false;
+  const inp = $('#dlgInput'); inp.hidden = true; inp.value = '';
+  $('#dlgNo').textContent = 'Hủy'; $('#dlgOk').textContent = okLabel || 'Xóa';
+  dlg.returnValue = ''; dlg.showModal();
+  return new Promise(res => { dlg.onclose = () => res(dlg.returnValue === 'ok'); });
+}
+$('#dlgNo').onclick = () => dlg.close('cancel');
 
 function openDB() {
   return new Promise((res, rej) => {
@@ -142,12 +176,12 @@ async function home() {
     } else d.querySelector('.thumb').textContent = '📁';
     d.onclick = e => { if (!e.target.closest('button')) location.hash = '#s/' + s.id; };
     d.querySelector('.ren').onclick = async () => {
-      const n = prompt('Tên môn mới:', s.name);
-      if (!n || !n.trim()) return;
-      s.name = n.trim(); await tx('subjects', 'readwrite', st => st.put(s)); home();
+      const n = await askText('Đổi tên môn', s.name);
+      if (!n) return;
+      s.name = n; await tx('subjects', 'readwrite', st => st.put(s)); home();
     };
     d.querySelector('.del').onclick = async () => {
-      if (!confirm('Xóa môn “' + s.name + '” và toàn bộ ' + own.length + ' ảnh?')) return;
+      if (!(await askConfirm('Xóa môn?', 'Xóa môn “' + s.name + '” và toàn bộ ' + own.length + ' ảnh?', 'Xóa'))) return;
       await tx('images', 'readwrite', st => { for (const i of own) st.delete(i.id); });
       await tx('subjects', 'readwrite', st => st.delete(s.id));
       home();
@@ -224,7 +258,7 @@ $('#vdl').onclick = () => {
   const a = document.createElement('a'); a.href = vurl; a.download = fileName(im); a.click();
 };
 $('#vdel').onclick = async () => {
-  if (!confirm('Xóa ảnh này?')) return;
+  if (!(await askConfirm('Xóa ảnh?', 'Ảnh này sẽ bị xóa khỏi môn.', 'Xóa'))) return;
   pending = null; clearTimeout(nt);
   const { imgs, subject: s } = cur, im = imgs[cur.idx];
   await tx('images', 'readwrite', st => st.delete(im.id));
@@ -240,9 +274,9 @@ vnote.oninput = () => {
 };
 
 $('#addSubj').onclick = async () => {
-  const n = prompt('Tên môn mới (vd: Giải tích 2):');
-  if (!n || !n.trim()) return;
-  const s = { id: newId(), name: n.trim(), createdAt: Date.now() };
+  const n = await askText('Tên môn mới', '');
+  if (!n) return;
+  const s = { id: newId(), name: n, createdAt: Date.now() };
   await tx('subjects', 'readwrite', st => st.put(s));
   location.hash = '#s/' + s.id;
 };
@@ -357,7 +391,7 @@ $('#expPdf').onclick = async () => {
     $('#pdfshare').hidden = !(navigator.canShare && navigator.canShare({ files: [f] }));
     $('#pdfbar').hidden = false;
   } catch (e) {
-    alert('Lỗi tạo PDF: ' + (e && e.message || e));
+    hint('Lỗi tạo PDF: ' + (e && e.message || e));
   }
   busy.hidden = true;
 };
