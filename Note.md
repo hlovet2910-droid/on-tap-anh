@@ -48,7 +48,23 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — BUG (2026-12-20, tiếp): user báo "vẫn chưa được á máy t OPPO Reno4" sau khi v3 đã live
+## Đang làm — BUG (2026-12-20, tiếp 2): "thêm môn mới được rồi nhưng thêm ảnh vẫn không được" (OPPO Reno4, APK)
+### Nguyên nhân
+- Web v4 đã tới máy (dialog chạy). Nút "＋ Ảnh" gọi `input[type=file].click()` → **Android WebView không mở trình chọn file nếu không có `WebChromeClient.onShowFileChooser`** (mặc định không làm gì → bấm không có phản ứng). Cùng họ với lỗi prompt/confirm trước đó. Bản Chrome PWA không bị.
+### Cách sửa — chỉ sửa APK (web giữ nguyên, không cần đổi sw)
+- `MainActivity.java`: thêm `WebChromeClient` override `onShowFileChooser`: lưu `ValueCallback<Uri[]>`, mở `Intent.ACTION_GET_CONTENT` + `CATEGORY_OPENABLE` + type `image/*` + `EXTRA_ALLOW_MULTIPLE=true` qua `Intent.createChooser(..., "Chọn ảnh")`, `startActivityForResult(..., 1001)`; trả `true`. Nếu đang có callback cũ thì trả `null` cho cái cũ trước.
+- Override `onActivityResult`: requestCode 1001 → lấy `clipData` (nhiều ảnh) hoặc `data.getData()` (1 ảnh) → `fileCallback.onReceiveValue(uris)` → set callback = null.
+- Manifest: versionCode 3, versionName 1.2. Build `OnTap-v1.2.apk`, verify, release `apk-v1.2`, kiểm link 200.
+- Không thêm chụp ảnh trực tiếp bằng camera (cần FileProvider + quyền, phức tạp) — ghi vào "Sẽ làm"; nhiều máy cho chọn Camera trong trình chọn ảnh.
+### Các bước
+- [x] Cập nhật Note.
+- [x] Sửa `MainActivity.java`: thêm `REQ_PICK_IMAGES = 1001`, field `ValueCallback<Uri[]> fileCallback`, `web.setWebChromeClient(new WebChromeClient() { onShowFileChooser(...) })` → `ACTION_GET_CONTENT` + `CATEGORY_OPENABLE` + `image/*` + `EXTRA_ALLOW_MULTIPLE=true` + `Intent.createChooser(..., "Chọn ảnh")`; `onActivityResult` lấy `clipData` (nhiều ảnh) hoặc `data.getData()` (1 ảnh) → `fileCallback.onReceiveValue(uris)`. Hủy chọn → `uris = null` (không treo callback).
+- [x] Manifest: versionCode **3** / versionName **1.2**. Build `apk/OnTap-v1.2.apk` **25,384 bytes** — `apksigner verify -v` OK (v2+v3, cùng cert `f906...3309`), badging đúng `com.hlovet.ontap` 3/1.2; `classes.dex` có `onShowFileChooser`, `android.intent.action.GET_CONTENT`, `AndroidSave`, `onActivityResult`.
+- [x] Release **`apk-v1.2`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.2/OnTap-v1.2.apk — kiểm 200, tải về 25,384 bytes, SHA-256 trùng file local.
+- [x] Commit + push (`android/` + Note). Web KHÔNG đổi (vẫn v4), không cần đợi Pages.
+- [ ] User test trên OPPO Reno4: cài đè APK v1.2 (link trên) → mở app → vào môn → **＋ Ảnh** → trình chọn ảnh hệ thống hiện ra → chọn nhiều ảnh → OK → lưới ảnh hiện. Nếu trình chọn ảnh mở ra mà chọn xong không thấy ảnh → xin ảnh chụp / thông tin máy.
+
+## ĐÃ XONG (2026-12-20): BUG "vẫn chưa được" — web v4 network-first + phien ban + banner loi (user xác nhận: thêm môn mới chạy được rồi)
 ### Phân tích
 - Web v3 đã live (kiểm bằng curl). Máy user vẫn chạy code cũ (v2: còn `prompt()` → WebView bỏ qua). Lý do nhiều khả năng nhất: **service worker cũ (v2) cache-first trả `index.html` cũ**; thêm nữa khi SW v3 cài, `cache.addAll` fetch theo HTTP cache mặc định → GitHub Pages `max-age=600` → có thể cache lại đúng bản HTML cũ vào cache v3 → kẹt vĩnh viễn vì sw.js không đổi nữa. (Test desktop trước đó dùng profile mới nên không gặp.)
 - WebView OPPO Reno4 (Android 10/11, WebView Chromium mới) chắc chắn hỗ trợ `<dialog>`, không phải lỗi cú pháp JS (vì vẫn thấy nút "＋ Môn mới").
@@ -174,7 +190,9 @@ gh release create apk-v1.1 "apk\OnTap-v1.1.apk" --title "APK v1.1" --notes "..."
 - [ ] User test trên điện thoại thật: cài PWA, tạo môn, up ảnh từ thư viện/camera, ghi chú, tắt mạng mở lại xem còn chạy không.
 - [ ] (Sau, ưu tiên thấp) Tính năng AI trong app: dán Gemini API key, bấm 1 nút đọc toàn bộ ảnh của môn → tóm tắt ôn thi. **User đã có cách thay thế: xuất PDF (v1.1) rồi đưa file cho AI ngoài — chỉ làm nếu user vẫn muốn AI trong app.** (Hướng: gọi `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` với inline_data base64; key lưu localStorage.)
 - [ ] (Sau) Xuất/nhập toàn bộ dữ liệu (backup) phòng khi xóa trình duyệt mất ảnh — nên làm trước khi dùng thật nhiều.
-- [ ] (Sau) Nút Back Android khi đang mở ảnh to: chặn để chỉ đóng viewer thay vì về trang chủ (dùng `history.pushState` trong `openViewer` + `popstate`).
+- [x] (Xong ở APK) Nút Back Android khi đang mở ảnh to: `onBackPressed` trong `MainActivity` gọi JS đóng `#viewer` trước, rồi `web.goBack()`, hết lịch sử mới thoát app. (Bản PWA Chrome thì vẫn về trang chủ — chấp nhận.)
+- [ ] (Sau) APK: chụp ảnh trực tiếp bằng camera trong app (hiện chỉ chọn từ thư viện/file; nếu trình chọn của ColorOS có sẵn mục Camera thì dùng được luôn). Cần FileProvider + `ACTION_IMAGE_CAPTURE` + quyền tạm.
+- [ ] (Sau) APK: nút "Tải xuống" 1 ảnh trong viewer (blob `a.download`) chưa chạy trong WebView — cần DownloadListener + bridge tương tự `AndroidSave`.
 
 ## Cách chạy local (PC)
 ```
@@ -184,7 +202,7 @@ python -m http.server 8080
 Mở `http://localhost:8080` (localhost được tính là HTTPS nên service worker + cài PWA chạy được).
 
 ## Cách cài lên Android — CÁCH A: file APK (khuyên dùng)
-1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.1/OnTap-v1.1.apk** (bản mới nhất, có xuất PDF; nếu đã cài v1.0 thì cài đè lên, giữ nguyên dữ liệu) → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.) Bản cũ: `.../releases/download/apk-v1.0/OnTap-v1.0.apk`.
+1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.2/OnTap-v1.2.apk** (bản mới nhất: chọn ảnh được + xuất PDF; nếu đã cài bản cũ thì cài đè lên, giữ nguyên dữ liệu) → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.) Các bản cũ: `.../releases/download/apk-v1.1/OnTap-v1.1.apk`, `.../apk-v1.0/OnTap-v1.0.apk`, `.../apk-v1.2/OnTap-v1.2.apk`.
 2. Mở app **"Ôn tập"** (icon cuốn sách tím) — lần đầu cần có mạng để tải web; sau đó offline vẫn chạy nhờ service worker.
 3. Bấm **"＋ Môn mới"** → nhập tên môn → **"＋ Ảnh"** để thêm ảnh (chọn nhiều ảnh, hoặc chụp ảnh mới).
 4. **QUAN TRỌNG:** kho ảnh của APK nằm riêng trong app (WebView), KHÔNG dùng chung với bản Chrome PWA. Nên chọn 1 cách để up ảnh (khuyên dùng APK). Cài đè APK mới (cùng keystore) giữ nguyên dữ liệu; gỡ app/xóa dữ liệu app = mất ảnh.
