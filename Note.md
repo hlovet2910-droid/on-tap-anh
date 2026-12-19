@@ -56,14 +56,21 @@ User: "thêm tính năng chụp luôn chứ không phải mỗi tải ảnh nữ
 - APK (`MainActivity`): `onShowFileChooser` kiểm `params.isCaptureEnabled()` → nếu true mở `MediaStore.ACTION_IMAGE_CAPTURE` ghi vào file tạm trong `cacheDir/photos` qua **ContentProvider tự viết** (không dùng AndroidX FileProvider vì build raw không có AAR): thêm `PhotoProvider extends ContentProvider` (authority `com.hlovet.ontap.photo`, `openFile` map `cacheDir/photos/<name>`, `grantUriPermissions=true`, `exported=false`), intent thêm `FLAG_GRANT_WRITE_URI_PERMISSION|READ` + `EXTRA_OUTPUT`. `onActivityResult` mã 1002: OK → trả `[camUri]`, hủy → trả `null` (tránh treo callback). Xóa ảnh tạm cũ trong `cacheDir/photos` lúc `onCreate`.
 - Không khai báo quyền `CAMERA` (dùng app camera hệ thống qua ACTION_IMAGE_CAPTURE) → không phải xin quyền runtime.
 - Manifest: versionCode 4 / versionName 1.3. Release `apk-v1.3`.
-### Các bước
-- [ ] Cập nhật Note (bước này).
-- [ ] Sửa index.html: pickCam + nút 📷 + `saveFiles()` dùng chung + `WEB_V='v5'` + CSS media query + text hướng dẫn trong môn rỗng.
-- [ ] sw.js V='v5'.
-- [ ] Test web headless: nút 📷 tồn tại; giả lập chọn file qua `#pickCam` (DOM.setFileInputFiles) → ảnh vào lưới; ＋ Ảnh vẫn chạy; chụp màn hình header.
-- [ ] APK: thêm `PhotoProvider.java`, sửa `MainActivity` (REQ_CAPTURE=1002, camUri, nhánh isCaptureEnabled, onActivityResult, dọn cache), manifest thêm `<provider>` + versionCode 4/1.3.
-- [ ] Build + verify (dex có ACTION_IMAGE_CAPTURE, PhotoProvider), release `apk-v1.3`, kiểm link 200 + hash.
-- [ ] Commit + push (web v5 + android v1.3 + Note), đợi Pages build, kiểm live `WEB_V = 'v5'`, cập nhật Note kết quả.
+### Các bước (XONG HẾT)
+- [x] Cập nhật Note.
+- [x] Sửa index.html: `#pickCam` (`accept="image/*" capture="environment"`), nút 📷 (`#camBtn`), hàm `saveFiles(files)` + `onPick(input)` dùng chung cho 2 input, `WEB_V='v5'`, CSS `@media (max-width:400px)` thu nhỏ nút header, text hướng dẫn môn rỗng có 📷.
+- [x] `sw.js` V='v5'.
+- [x] Test web headless (`%TEMP%\pwa-test\cam-test.mjs`) — PASS: footer "Web v5"; `#camBtn` ẩn ở trang chủ, hiện trong môn; header môn = `← | ＋ Ảnh | 📷`; giả lập ảnh từ `#pickCam` → lưới 1 ảnh, input được clear; thêm 2 ảnh qua `#pick` → lưới 3 ảnh; không banner lỗi; ảnh chụp header vừa đủ 420px (media query ăn).
+- [x] APK: thêm `android/src/com/hlovet/ontap/PhotoProvider.java` (ContentProvider tự viết, authority `com.hlovet.ontap.photo`, ghi vào `cacheDir/photos`, `grantUriPermissions`); `MainActivity`: `REQ_CAPTURE=1002`, field `camUri`, nhánh `params.isCaptureEnabled()` → `ACTION_IMAGE_CAPTURE` + `EXTRA_OUTPUT` + grant flags, `onActivityResult` trả `[camUri]` nếu OK và file > 0 byte, dọn ảnh tạm > 1 ngày trong `onCreate`; manifest thêm `<provider>` + versionCode 4/1.3; `build.ps1` đổi javac sang glob toàn bộ `src/**/*.java` (trước hardcode chỉ MainActivity).
+- [x] Build `apk/OnTap-v1.3.apk` **25,383 bytes** — verify v2+v3 OK, cùng cert, badging versionCode 4/1.3, manifest có provider `com.hlovet.ontap.photo` + `grantUriPermissions=true`, dex có `android.media.action.IMAGE_CAPTURE` + `PhotoProvider`.
+- [x] Release **`apk-v1.3`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.3/OnTap-v1.3.apk — 200, tải về 25,383 bytes, hash trùng.
+- [x] Commit + push (web v5 + android v1.3 + Note); Pages build xong; live đã có `WEB_V = 'v5'`, `pickCam`, `sw.js` v5.
+- [ ] User test trên OPPO Reno4: cài đè APK v1.3 → mở app (2 lần nếu cần, thấy "Web v5" ở cuối trang chủ) → vào môn → **📷** → camera mở → chụp → ảnh tự vào môn. Nếu camera mở mà chụp xong không có ảnh → xin ảnh chụp màn hình.
+
+### Hướng dẫn user (bản ngắn)
+1. Tải **APK v1.3**: `https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.3/OnTap-v1.3.apk` → cài đè (dữ liệu còn nguyên).
+2. Mở app khi có mạng → cuối trang chủ thấy **"Web v5"** là đã có nút 📷.
+3. Vào môn → bấm **📷** để chụp bài giảng, hoặc **＋ Ảnh** để chọn nhiều ảnh trong thư viện.
 
 ## ĐÃ XONG (2026-12-20): BUG "thêm môn mới được rồi nhưng thêm ảnh vẫn không được" (OPPO Reno4, APK) — APK v1.2
 ### Nguyên nhân
@@ -208,7 +215,7 @@ gh release create apk-v1.1 "apk\OnTap-v1.1.apk" --title "APK v1.1" --notes "..."
 - [ ] (Sau, ưu tiên thấp) Tính năng AI trong app: dán Gemini API key, bấm 1 nút đọc toàn bộ ảnh của môn → tóm tắt ôn thi. **User đã có cách thay thế: xuất PDF (v1.1) rồi đưa file cho AI ngoài — chỉ làm nếu user vẫn muốn AI trong app.** (Hướng: gọi `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` với inline_data base64; key lưu localStorage.)
 - [ ] (Sau) Xuất/nhập toàn bộ dữ liệu (backup) phòng khi xóa trình duyệt mất ảnh — nên làm trước khi dùng thật nhiều.
 - [x] (Xong ở APK) Nút Back Android khi đang mở ảnh to: `onBackPressed` trong `MainActivity` gọi JS đóng `#viewer` trước, rồi `web.goBack()`, hết lịch sử mới thoát app. (Bản PWA Chrome thì vẫn về trang chủ — chấp nhận.)
-- [ ] (Sau) APK: chụp ảnh trực tiếp bằng camera trong app (hiện chỉ chọn từ thư viện/file; nếu trình chọn của ColorOS có sẵn mục Camera thì dùng được luôn). Cần FileProvider + `ACTION_IMAGE_CAPTURE` + quyền tạm.
+- [x] (Xong ở APK v1.3 + web v5) Chụp ảnh trực tiếp trong app: nút 📷 → `ACTION_IMAGE_CAPTURE` + `PhotoProvider` (content:// tự viết, không cần AndroidX) → ảnh lưu vào môn đang mở; ảnh tạm trong `cacheDir/photos` tự dọn sau 1 ngày.
 - [ ] (Sau) APK: nút "Tải xuống" 1 ảnh trong viewer (blob `a.download`) chưa chạy trong WebView — cần DownloadListener + bridge tương tự `AndroidSave`.
 
 ## Cách chạy local (PC)
@@ -219,7 +226,7 @@ python -m http.server 8080
 Mở `http://localhost:8080` (localhost được tính là HTTPS nên service worker + cài PWA chạy được).
 
 ## Cách cài lên Android — CÁCH A: file APK (khuyên dùng)
-1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.2/OnTap-v1.2.apk** (bản mới nhất: chọn ảnh được + xuất PDF; nếu đã cài bản cũ thì cài đè lên, giữ nguyên dữ liệu) → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.) Các bản cũ: `.../releases/download/apk-v1.1/OnTap-v1.1.apk`, `.../apk-v1.0/OnTap-v1.0.apk`, `.../apk-v1.2/OnTap-v1.2.apk`.
+1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.3/OnTap-v1.3.apk** (bản mới nhất: chọn ảnh + **chụp ảnh bằng camera** + xuất PDF; nếu đã cài bản cũ thì cài đè lên, giữ nguyên dữ liệu) → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.) Các bản cũ: `.../apk-v1.2/OnTap-v1.2.apk`, `.../apk-v1.1/OnTap-v1.1.apk`, `.../apk-v1.0/OnTap-v1.0.apk`.
 2. Mở app **"Ôn tập"** (icon cuốn sách tím) — lần đầu cần có mạng để tải web; sau đó offline vẫn chạy nhờ service worker.
 3. Bấm **"＋ Môn mới"** → nhập tên môn → **"＋ Ảnh"** để thêm ảnh (chọn nhiều ảnh, hoặc chụp ảnh mới).
 4. **QUAN TRỌNG:** kho ảnh của APK nằm riêng trong app (WebView), KHÔNG dùng chung với bản Chrome PWA. Nên chọn 1 cách để up ảnh (khuyên dùng APK). Cài đè APK mới (cùng keystore) giữ nguyên dữ liệu; gỡ app/xóa dữ liệu app = mất ảnh.
