@@ -42,14 +42,20 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã chụp 3 ảnh màn hình (home / lưới ảnh / viewer) xem bằng mắt: bố cục mobile ổn.
 - [x] Cập nhật Note.md sau từng bước theo yêu cầu user.
 
+- [x] Deploy **GitHub Pages** (repo public `hlovet2910-droid/on-tap-anh`, nhánh `main`, thư mục gốc `/`):
+  - Link chạy thật: **https://hlovet2910-droid.github.io/on-tap-anh/**
+  - Kiểm tra live: `/`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` đều 200; mở bằng Chrome headless: title đúng, service worker active tại `.../on-tap-anh/sw.js`, manifest 0 lỗi, `Page.getInstallabilityErrors` = `[]` (cài PWA được).
+  - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
+- [x] Viết hướng dẫn cài lên Android (bên dưới).
+
 ## Đang làm
-- (trống) — bước tiếp theo: deploy GitHub Pages.
+- (trống) — v1 đã xong và đang chạy online. Chờ user cài lên điện thoại và báo lỗi (nếu có).
 
 ## Sẽ làm
-- [ ] Đưa lên host HTTPS miễn phí để điện thoại cài được PWA (HTTPS là bắt buộc để cài PWA; mở qua LAN http:// thì chỉ xem được, không cài được). Máy có sẵn `gh` đã đăng nhập (`hlovet2910-droid`) và `git` → dùng **GitHub Pages**: tạo repo public, push 4 file + sw.js, bật Pages, lấy link `https://<user>.github.io/<repo>/`.
-- [ ] Viết hướng dẫn cài lên Android (Chrome → menu → "Thêm vào màn hình chính" / "Cài đặt ứng dụng").
-- [ ] (Sau) Tính năng AI: dán Gemini API key, bấm 1 nút đọc toàn bộ ảnh của môn → tóm tắt ôn thi. Ghi chú từng ảnh cũng đưa vào prompt.
-- [ ] (Sau) Xuất/nhập toàn bộ dữ liệu (backup) phòng khi xóa trình duyệt mất ảnh.
+- [ ] User test trên điện thoại thật: cài PWA, tạo môn, up ảnh từ thư viện/camera, ghi chú, tắt mạng mở lại xem còn chạy không.
+- [ ] (Sau) Tính năng AI: dán Gemini API key, bấm 1 nút đọc toàn bộ ảnh của môn → tóm tắt ôn thi. Ghi chú từng ảnh cũng đưa vào prompt. (Hướng: gọi `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` với inline_data base64 từ blob; key lưu localStorage.)
+- [ ] (Sau) Xuất/nhập toàn bộ dữ liệu (backup) phòng khi xóa trình duyệt mất ảnh — nên làm trước khi dùng thật nhiều.
+- [ ] (Sau) Nút Back Android khi đang mở ảnh to: chặn để chỉ đóng viewer thay vì về trang chủ (dùng `history.pushState` trong `openViewer` + `popstate`).
 
 ## Cách chạy local (PC)
 ```
@@ -58,12 +64,26 @@ python -m http.server 8080
 ```
 Mở `http://localhost:8080` (localhost được tính là HTTPS nên service worker + cài PWA chạy được).
 
-## Cách cài lên Android (sau khi có link HTTPS)
-1. Mở link bằng Chrome trên điện thoại.
-2. Menu ⋮ → "Thêm vào màn hình chính" / "Cài đặt ứng dụng".
-3. Mở app từ màn hình chính → bấm "＋ Môn mới" để tạo môn đầu tiên.
+## Cách cài lên Android
+1. Mở **https://hlovet2910-droid.github.io/on-tap-anh/** bằng **Chrome** trên điện thoại.
+2. Menu ⋮ → **"Thêm vào màn hình chính"** → **"Cài đặt"** (hoặc "Cài đặt ứng dụng").
+3. Mở app từ màn hình chính (icon cuốn sách tím) → bấm **"＋ Môn mới"** để tạo môn đầu tiên → **"＋ Ảnh"** để tải ảnh lên.
+4. Dữ liệu lưu trong máy điện thoại đó. Dùng trên máy khác sẽ là kho trống riêng.
+
+## Cách cập nhật code sau này
+```
+cd "C:\Users\ASUS\Downloads\App lưu nội dung học"
+# sửa index.html ... rồi TĂNG V trong sw.js (vd 'v1' -> 'v2')
+git add -A
+git commit -m "mo ta thay doi"
+git push
+```
+Pages tự build lại sau ~1 phút. Trên điện thoại: mở app 2 lần (hoặc đóng hẳn rồi mở lại) để nhận bản mới.
+Lệnh test nhanh: mở local bằng python http.server rồi kiểm tra; hoặc đợi 1 phút rồi mở link live.
 
 ## Lưu ý / rủi ro
 - Ảnh nằm trong IndexedDB của trình duyệt: nếu user xóa dữ liệu Chrome / gỡ app thì mất ảnh. Chưa có backup → nằm trong "Sẽ làm".
 - Nút Back của Android khi đang mở ảnh to: hiện sẽ về trang chủ (chưa chặn) — chấp nhận ở v1.
 - SW là cache-first: sau khi deploy bản mới, điện thoại có thể cần mở app 2 lần (lần 1 cài SW mới, lần 2 nhận code mới) trừ khi tăng `V` đúng cách.
+- Repo GitHub là **public** → code và file `Note.md` ai cũng xem được. Không để API key hay dữ liệu cá nhân vào Note.md. (Ảnh học tập không nằm trên GitHub, chỉ nằm trong máy user.)
+- `git` trên Windows cảnh báo LF→CRLF khi commit, vô hại, bỏ qua.
