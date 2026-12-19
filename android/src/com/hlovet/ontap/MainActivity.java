@@ -27,12 +27,20 @@ public class MainActivity extends Activity {
     private static final String HOST = "hlovet2910-droid.github.io";
     private static final String START_URL = "https://" + HOST + "/on-tap-anh/";
     private static final int REQ_PICK_IMAGES = 1001;
+    private static final int REQ_CAPTURE = 1002;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri camUri;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // dọn ảnh chụp tạm còn sót (quá 1 ngày)
+        File[] olds = PhotoProvider.dir(this).listFiles();
+        if (olds != null) {
+            long now = System.currentTimeMillis();
+            for (File f : olds) if (now - f.lastModified() > 86400000L) f.delete();
+        }
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0f1117"));
         WebSettings s = web.getSettings();
@@ -59,6 +67,20 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
+                // input có capture -> mở camera; không thì mở thư viện ảnh.
+                if (params.isCaptureEnabled()) {
+                    try {
+                        File f = new File(PhotoProvider.dir(MainActivity.this), "cam-" + System.currentTimeMillis() + ".jpg");
+                        camUri = PhotoProvider.uriFor(MainActivity.this, f);
+                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(cam, REQ_CAPTURE);
+                        return true;
+                    } catch (ActivityNotFoundException e) {
+                        // không có app camera -> rơi xuống mở thư viện
+                    }
+                }
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("image/*");
@@ -81,6 +103,15 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_CAPTURE) {
+            if (fileCallback == null) return;
+            File f = camUri == null ? null : PhotoProvider.fileFor(this, camUri);
+            Uri[] uris = (resultCode == RESULT_OK && f != null && f.length() > 0) ? new Uri[]{camUri} : null;
+            fileCallback.onReceiveValue(uris);
+            fileCallback = null;
+            camUri = null;
+            return;
+        }
         if (requestCode == REQ_PICK_IMAGES) {
             if (fileCallback == null) return;
             Uri[] uris = null;

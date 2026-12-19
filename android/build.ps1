@@ -28,7 +28,7 @@ if ($LASTEXITCODE) { throw "aapt2 compile failed" }
 if ($LASTEXITCODE) { throw "aapt2 link failed" }
 
 # 3. java -> class
-$srcs = @("$b\gen\com\hlovet\ontap\R.java", "$b\proj\src\com\hlovet\ontap\MainActivity.java")
+$srcs = @("$b\gen\com\hlovet\ontap\R.java") + @(Get-ChildItem "$b\proj\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 & javac -source 8 -target 8 -Xlint:-options -nowarn -classpath "$androidJar" -d "$b\classes" @srcs
 if ($LASTEXITCODE) { throw "javac failed" }
 

@@ -48,7 +48,24 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — BUG (2026-12-20, tiếp 2): "thêm môn mới được rồi nhưng thêm ảnh vẫn không được" (OPPO Reno4, APK)
+## Đang làm — TÍNH NĂNG MỚI (2026-12-20): chụp ảnh trực tiếp trong app (không chỉ chọn từ thư viện)
+User: "thêm tính năng chụp luôn chứ không phải mỗi tải ảnh nữa".
+### Thiết kế chốt
+- Web (`index.html`): thêm `<input type="file" id="pickCam" accept="image/*" capture="environment" hidden>` + nút **📷** trên header màn hình môn (cạnh nút ＋ Ảnh). Tách hàm `saveFiles(files)` dùng chung cho cả 2 input (thư viện + camera). `WEB_V` → **v5**, `sw.js` V → **v5**. CSS: thu nhỏ nút header khi màn hẹp (`@media max-width:400px`) để đủ chỗ.
+- Trên Chrome/PWA: `capture` mở thẳng camera của máy (Android Chrome) — không cần code native.
+- APK (`MainActivity`): `onShowFileChooser` kiểm `params.isCaptureEnabled()` → nếu true mở `MediaStore.ACTION_IMAGE_CAPTURE` ghi vào file tạm trong `cacheDir/photos` qua **ContentProvider tự viết** (không dùng AndroidX FileProvider vì build raw không có AAR): thêm `PhotoProvider extends ContentProvider` (authority `com.hlovet.ontap.photo`, `openFile` map `cacheDir/photos/<name>`, `grantUriPermissions=true`, `exported=false`), intent thêm `FLAG_GRANT_WRITE_URI_PERMISSION|READ` + `EXTRA_OUTPUT`. `onActivityResult` mã 1002: OK → trả `[camUri]`, hủy → trả `null` (tránh treo callback). Xóa ảnh tạm cũ trong `cacheDir/photos` lúc `onCreate`.
+- Không khai báo quyền `CAMERA` (dùng app camera hệ thống qua ACTION_IMAGE_CAPTURE) → không phải xin quyền runtime.
+- Manifest: versionCode 4 / versionName 1.3. Release `apk-v1.3`.
+### Các bước
+- [ ] Cập nhật Note (bước này).
+- [ ] Sửa index.html: pickCam + nút 📷 + `saveFiles()` dùng chung + `WEB_V='v5'` + CSS media query + text hướng dẫn trong môn rỗng.
+- [ ] sw.js V='v5'.
+- [ ] Test web headless: nút 📷 tồn tại; giả lập chọn file qua `#pickCam` (DOM.setFileInputFiles) → ảnh vào lưới; ＋ Ảnh vẫn chạy; chụp màn hình header.
+- [ ] APK: thêm `PhotoProvider.java`, sửa `MainActivity` (REQ_CAPTURE=1002, camUri, nhánh isCaptureEnabled, onActivityResult, dọn cache), manifest thêm `<provider>` + versionCode 4/1.3.
+- [ ] Build + verify (dex có ACTION_IMAGE_CAPTURE, PhotoProvider), release `apk-v1.3`, kiểm link 200 + hash.
+- [ ] Commit + push (web v5 + android v1.3 + Note), đợi Pages build, kiểm live `WEB_V = 'v5'`, cập nhật Note kết quả.
+
+## ĐÃ XONG (2026-12-20): BUG "thêm môn mới được rồi nhưng thêm ảnh vẫn không được" (OPPO Reno4, APK) — APK v1.2
 ### Nguyên nhân
 - Web v4 đã tới máy (dialog chạy). Nút "＋ Ảnh" gọi `input[type=file].click()` → **Android WebView không mở trình chọn file nếu không có `WebChromeClient.onShowFileChooser`** (mặc định không làm gì → bấm không có phản ứng). Cùng họ với lỗi prompt/confirm trước đó. Bản Chrome PWA không bị.
 ### Cách sửa — chỉ sửa APK (web giữ nguyên, không cần đổi sw)

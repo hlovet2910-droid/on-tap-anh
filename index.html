@@ -24,6 +24,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1
 body{display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
 header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:400px){header{gap:6px;padding-left:10px;padding-right:10px}header button{padding:7px 9px;font-size:13px}}
 button{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
 button:active{opacity:.7}
 button:disabled{opacity:.3}
@@ -74,6 +75,7 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
   <button id="addSubj" class="acc" hidden>＋ Môn mới</button>
   <button id="expPdf" hidden>⤓ PDF</button>
   <button id="addImg" class="acc" hidden>＋ Ảnh</button>
+  <button id="camBtn" hidden aria-label="Chụp ảnh">📷</button>
 </header>
 <main id="main"></main>
 <div id="viewer" hidden>
@@ -113,6 +115,7 @@ main{flex:1;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-
 <div id="busy" class="busy" hidden></div>
 <div id="toast" class="toast"></div>
 <input type="file" id="pick" accept="image/*" multiple hidden>
+<input type="file" id="pickCam" accept="image/*" capture="environment" hidden>
 <script>
 const $ = s => document.querySelector(s);
 const main = $('#main'), title = $('#title'), viewer = $('#viewer'), vimg = $('#vimg'), vnote = $('#vnote');
@@ -167,7 +170,7 @@ function openDB() {
 async function home() {
   closeViewer(); cur = null; revoke();
   title.textContent = 'Kho ảnh ôn tập';
-  $('#back').hidden = true; $('#addImg').hidden = true; $('#addSubj').hidden = false;
+  $('#back').hidden = true; $('#addImg').hidden = true; $('#camBtn').hidden = true; $('#addSubj').hidden = false;
   $('#expPdf').hidden = true; $('#pdfbar').hidden = true;
   const subs = await tx('subjects', 'readonly', s => s.getAll());
   const imgs = await tx('images', 'readonly', s => s.getAll());
@@ -205,7 +208,7 @@ async function home() {
 }
 
 // Footer trang chủ: hiện bản web đang chạy + nút ép lấy bản mới (xóa cache + SW rồi tải lại, cần mạng).
-const WEB_V = 'v4';
+const WEB_V = 'v5';
 function addFooter() {
   const d = document.createElement('div'); d.className = 'ver';
   d.innerHTML = 'Web ' + WEB_V + ' · <a href="#" id="forceUpd">Tải bản mới</a>';
@@ -227,7 +230,7 @@ async function subject(id) {
   const imgs = (await tx('images', 'readonly', st => st.index('subjectId').getAll(id))).sort((a, b) => b.createdAt - a.createdAt);
   cur = { subject: s, imgs, idx: null };
   title.textContent = s.name;
-  $('#back').hidden = false; $('#addSubj').hidden = true; $('#addImg').hidden = false;
+  $('#back').hidden = false; $('#addSubj').hidden = true; $('#addImg').hidden = false; $('#camBtn').hidden = false;
   renderGrid();
 }
 
@@ -237,7 +240,7 @@ function renderGrid() {
   const { imgs } = cur;
   $('#expPdf').hidden = !imgs.length;
   if (!imgs.length) {
-    main.innerHTML = '<div class="empty"><b>🖼️</b>Môn này chưa có ảnh.<br>Bấm “＋ Ảnh” để tải ảnh lên.</div>';
+    main.innerHTML = '<div class="empty"><b>🖼️</b>Môn này chưa có ảnh.<br>Bấm “＋ Ảnh” để chọn từ thư viện<br>hoặc “📷” để chụp ảnh bài giảng.</div>';
     return;
   }
   const g = document.createElement('div'); g.className = 'grid';
@@ -311,9 +314,7 @@ $('#addSubj').onclick = async () => {
   location.hash = '#s/' + s.id;
 };
 
-$('#addImg').onclick = () => $('#pick').click();
-$('#pick').onchange = async () => {
-  const files = [...$('#pick').files]; $('#pick').value = '';
+const saveFiles = async files => {
   if (!files.length || !cur) return;
   const sid = cur.subject.id, busy = $('#busy');
   busy.hidden = false;
@@ -329,6 +330,15 @@ $('#pick').onchange = async () => {
   renderGrid();
   hint('Đã thêm ' + files.length + ' ảnh');
 };
+const onPick = inp => async () => {
+  const files = [...inp.files];
+  inp.value = '';
+  saveFiles(files);
+};
+$('#addImg').onclick = () => $('#pick').click();
+$('#camBtn').onclick = () => $('#pickCam').click();
+$('#pick').onchange = onPick($('#pick'));
+$('#pickCam').onchange = onPick($('#pickCam'));
 
 // ---- Xuất toàn bộ ảnh của môn thành 1 file PDF nhiều trang (mỗi ảnh 1 trang, kèm ghi chú) để đưa AI đọc ----
 let lastPdf = null;
