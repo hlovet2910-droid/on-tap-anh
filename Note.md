@@ -48,7 +48,10 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — YÊU CẦU MỚI (2026-12-20): đóng gói thêm file APK, bên trong vẫn là web
+## Đang làm
+- (trống) — APK v1.0 đã build + phát hành (link tải ở mục "Cách cài lên Android — CÁCH A"). Chờ user cài trên điện thoại thật và báo lỗi (nếu có).
+
+## ĐÃ XONG (2026-12-20): đóng gói thêm file APK, bên trong vẫn là web — tag `apk-v1.0`
 User hỏi: "có cách nào trực tiếp tải file apk nhưng bên trong vẫn là web không" → CÓ: bọc web bằng **Android WebView** (1 Activity, load thẳng URL GitHub Pages).
 
 ### Phương án chốt
@@ -73,8 +76,22 @@ User hỏi: "có cách nào trực tiếp tải file apk nhưng bên trong vẫn
   - `aapt2 dump badging`: package `com.hlovet.ontap` versionCode 1 versionName 1.0, minSdk 24, targetSdk 34, label "Ôn tập", launchable-activity `com.hlovet.ontap.MainActivity`, quyền INTERNET.
   - `apksigner verify -v`: Verifies; v2 true, v3 true (v1 false — không sao vì minSdk 24 dùng v2+). Lưu ý: verify/sign phải chạy trên bản copy ở đường dẫn ASCII (bản trong `apk/` có dấu tiếng Việt nên apksigner không đọc được).
   - Zip có: `AndroidManifest.xml`, `resources.arsc`, 5 icon mipmap, `classes.dex` (4992 bytes), META-INF signature.
-- [ ] Tạo GitHub Release + upload APK, kiểm link tải trực tiếp trả 200.
-- [ ] Ghi link tải vào Note.md, commit/push (repo có thêm `android/`, `.gitignore` gốc; `apk/` bị gitignore, chỉ nằm trên Release).
+- [x] Tạo GitHub Release tag **`apk-v1.0`** + upload `OnTap-v1.0.apk`:
+  - Trang release: https://github.com/hlovet2910-droid/on-tap-anh/releases/tag/apk-v1.0
+  - **Link tải trực tiếp APK:** https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.0/OnTap-v1.0.apk
+  - Đã kiểm: `curl -sIL` → 200; tải về đủ 21,287 bytes, SHA-256 trùng khớp file local.
+- [x] Commit + push `android/`, `.gitignore`, `Note.md` (commit "android: WebView APK wrapper (raw build script) + release v1.0"). Keystore + mật khẩu + `apk/` KHÔNG push.
+- [x] **XONG v1 APK.** Chưa test cài trên điện thoại/emulator thật (máy không có Android Studio/emulator) → chờ user cài thử và báo lỗi.
+
+### Cách build lại APK khi cần (vd sửa MainActivity, đổi version)
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ASUS\Downloads\App lưu nội dung học\android\build.ps1" -VersionCode 2 -VersionName 1.1
+```
+→ ra `apk\OnTap-v1.1.apk`. Up release mới:
+```
+gh release create apk-v1.1 "apk\OnTap-v1.1.apk" --title "APK v1.1" --notes "..."
+```
+**Bắt buộc** dùng cùng keystore `C:\Users\ASUS\android-keys\ontap.keystore` (+ `password.txt`) để bản mới cài đè được và giữ dữ liệu. Mất keystore = không cập nhật đè được nữa (phải gỡ app → mất dữ liệu). Không đổi web thì không cần build lại APK: APK load URL live, sửa web trên GitHub Pages là app tự nhận.
 
 ## Sẽ làm
 - [ ] User test trên điện thoại thật: cài PWA, tạo môn, up ảnh từ thư viện/camera, ghi chú, tắt mạng mở lại xem còn chạy không.
@@ -89,11 +106,18 @@ python -m http.server 8080
 ```
 Mở `http://localhost:8080` (localhost được tính là HTTPS nên service worker + cài PWA chạy được).
 
-## Cách cài lên Android
+## Cách cài lên Android — CÁCH A: file APK (khuyên dùng)
+1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.0/OnTap-v1.0.apk** → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.)
+2. Mở app **"Ôn tập"** (icon cuốn sách tím) — lần đầu cần có mạng để tải web; sau đó offline vẫn chạy nhờ service worker.
+3. Bấm **"＋ Môn mới"** → nhập tên môn → **"＋ Ảnh"** để thêm ảnh (chọn nhiều ảnh, hoặc chụp ảnh mới).
+4. **QUAN TRỌNG:** kho ảnh của APK nằm riêng trong app (WebView), KHÔNG dùng chung với bản Chrome PWA. Nên chọn 1 cách để up ảnh (khuyên dùng APK). Cài đè APK mới (cùng keystore) giữ nguyên dữ liệu; gỡ app/xóa dữ liệu app = mất ảnh.
+5. Trong APK: nút Back Android khi đang xem ảnh sẽ **đóng ảnh** (không thoát app); nút "Chia sẻ" tự ẩn (WebView không hỗ trợ); nút "Tải xuống" chưa hoạt động trong APK.
+
+## Cách cài lên Android — CÁCH B: PWA qua Chrome (bản cũ, vẫn dùng được)
 1. Mở **https://hlovet2910-droid.github.io/on-tap-anh/** bằng **Chrome** trên điện thoại.
 2. Menu ⋮ → **"Thêm vào màn hình chính"** → **"Cài đặt"** (hoặc "Cài đặt ứng dụng").
-3. Mở app từ màn hình chính (icon cuốn sách tím) → bấm **"＋ Môn mới"** để tạo môn đầu tiên → **"＋ Ảnh"** để tải ảnh lên.
-4. Dữ liệu lưu trong máy điện thoại đó. Dùng trên máy khác sẽ là kho trống riêng.
+3. Mở app từ màn hình chính → bấm **"＋ Môn mới"** để tạo môn đầu tiên → **"＋ Ảnh"** để tải ảnh lên.
+4. Dữ liệu lưu trong Chrome của máy điện thoại đó (tách riêng khỏi APK). Dùng trên máy khác sẽ là kho trống riêng.
 
 ## Cách cập nhật code sau này
 ```
