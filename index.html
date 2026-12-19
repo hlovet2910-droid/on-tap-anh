@@ -208,10 +208,11 @@ async function home() {
 }
 
 // Footer trang chủ: hiện bản web đang chạy + nút ép lấy bản mới (xóa cache + SW rồi tải lại, cần mạng).
-const WEB_V = 'v5';
+const WEB_V = 'v6';
+const APK_V = (() => { try { return window.AndroidSave && typeof AndroidSave.appVer === 'function' ? AndroidSave.appVer() : ''; } catch (_) { return ''; } })();
 function addFooter() {
   const d = document.createElement('div'); d.className = 'ver';
-  d.innerHTML = 'Web ' + WEB_V + ' · <a href="#" id="forceUpd">Tải bản mới</a>';
+  d.innerHTML = 'Web ' + WEB_V + (APK_V ? ' · APK ' + APK_V : '') + ' · <a href="#" id="forceUpd">Tải bản mới</a>';
   main.append(d);
   d.querySelector('#forceUpd').onclick = async e => {
     e.preventDefault();
@@ -335,8 +336,16 @@ const onPick = inp => async () => {
   inp.value = '';
   saveFiles(files);
 };
+// Ảnh chụp do app Android gửi về (base64 JPEG) -> lưu như ảnh thường.
+window.__onCam = b64 => {
+  if (!b64) return;
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  saveFiles([new File([u8], 'cam-' + Date.now() + '.jpg', { type: 'image/jpeg' })]);
+};
+const hasNativeCam = () => { try { return !!(window.AndroidSave && typeof AndroidSave.openCamera === 'function'); } catch (_) { return false; } };
 $('#addImg').onclick = () => $('#pick').click();
-$('#camBtn').onclick = () => $('#pickCam').click();
+$('#camBtn').onclick = () => { if (hasNativeCam()) AndroidSave.openCamera(); else $('#pickCam').click(); };
 $('#pick').onchange = onPick($('#pick'));
 $('#pickCam').onchange = onPick($('#pickCam'));
 

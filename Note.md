@@ -48,7 +48,27 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — TÍNH NĂNG MỚI (2026-12-20): chụp ảnh trực tiếp trong app (không chỉ chọn từ thư viện)
+## Đang làm — FIX (2026-12-20, tiếp 3): "ấn nút camera vẫn chỉ chọn ảnh" (OPPO Reno4, APK)
+User: bấm 📷 vẫn ra trình chọn ảnh dù đã thấy "Web v5".
+### Nguyên nhân
+1. **Nghi số 1: máy chưa cài APK v1.3.** APK tải web live nên footer luôn ghi "Web v5" dù APK vẫn là v1.2 → nhìn tưởng đã cập nhật. Code camera nằm ở native (v1.3), web không tự thêm được.
+2. Nghi số 2: WebView ColorOS trả `FileChooserParams.isCaptureEnabled() == false` với `capture="environment"` → rơi vào nhánh mở thư viện.
+### Cách sửa (không phụ thuộc `capture` nữa)
+- Nút 📷 gọi thẳng cầu nối native: `AndroidSave.openCamera()` (nếu có) → `startCamera()` → `ACTION_IMAGE_CAPTURE` + `PhotoProvider` (content://) → `onActivityResult` đọc file tạm, **thu nhỏ ≤1600px**, nén JPEG 88, base64 → `window.__onCam(b64)` → web dựng `File` rồi `saveFiles()` như ảnh thường. Không có bridge (browser/APK cũ) thì fallback `#pickCam.click()`.
+- Footer hiện **phiên bản APK**: `AndroidSave.appVer()` → "Web v6 · APK 1.4 · Tải bản mới" (APK cũ không có hàm → chỉ hiện "Web v6") → phân biệt được ngay lỗi do chưa cài APK.
+- Giữ nhánh `isCaptureEnabled()` làm dự phòng; nó cũng dùng chung `startCamera()`.
+- APK v1.4: versionCode 5; web v6; sw v6.
+### Các bước
+- [x] Sửa `MainActivity.java`: `APP_VER="1.4"`, `startCamera()`, `sendPhotoToJs(File)` (BitmapFactory inSampleSize + Base64.NO_WRAP, xóa file tạm), `onActivityResult` REQ_CAPTURE chia 2 nhánh (input file ↔ bridge), Bridge thêm `appVer()` + `openCamera()` (runOnUiThread).
+- [x] `index.html`: `WEB_V='v6'`, `APK_V` + footer, `window.__onCam`, `hasNativeCam()`, nút 📷 ưu tiên bridge.
+- [x] `sw.js` V='v6'; manifest versionCode 5 / 1.4.
+- [ ] Build + verify APK v1.4 (dex có `openCamera`, `appVer`, `sendPhotoToJs`), release `apk-v1.4`.
+- [ ] Test web headless: footer "Web v6", nút 📷 vẫn fallback input khi không có bridge.
+- [ ] Commit + push, đợi Pages, kiểm live `WEB_V = 'v6'`, cập nhật Note.
+### Nhắc user
+Cài **APK v1.4** (link release), mở app → footer phải ghi **"Web v6 · APK 1.4"**. Nếu chỉ ghi "Web v6" → APK chưa lên bản mới.
+
+
 User: "thêm tính năng chụp luôn chứ không phải mỗi tải ảnh nữa".
 ### Thiết kế chốt
 - Web (`index.html`): thêm `<input type="file" id="pickCam" accept="image/*" capture="environment" hidden>` + nút **📷** trên header màn hình môn (cạnh nút ＋ Ảnh). Tách hàm `saveFiles(files)` dùng chung cho cả 2 input (thư viện + camera). `WEB_V` → **v5**, `sw.js` V → **v5**. CSS: thu nhỏ nút header khi màn hẹp (`@media max-width:400px`) để đủ chỗ.

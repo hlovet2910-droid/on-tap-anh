@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -19,11 +21,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
+    static final String APP_VER = "1.4";
     private static final String HOST = "hlovet2910-droid.github.io";
     private static final String START_URL = "https://" + HOST + "/on-tap-anh/";
     private static final int REQ_PICK_IMAGES = 1001;
@@ -68,19 +72,7 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 // input có capture -> mở camera; không thì mở thư viện ảnh.
-                if (params.isCaptureEnabled()) {
-                    try {
-                        File f = new File(PhotoProvider.dir(MainActivity.this), "cam-" + System.currentTimeMillis() + ".jpg");
-                        camUri = PhotoProvider.uriFor(MainActivity.this, f);
-                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                        cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
-                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivityForResult(cam, REQ_CAPTURE);
-                        return true;
-                    } catch (ActivityNotFoundException e) {
-                        // không có app camera -> rơi xuống mở thư viện
-                    }
-                }
+                if (params.isCaptureEnabled() && startCamera()) return true;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("image/*");
@@ -104,12 +96,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQ_CAPTURE) {
-            if (fileCallback == null) return;
             File f = camUri == null ? null : PhotoProvider.fileFor(this, camUri);
-            Uri[] uris = (resultCode == RESULT_OK && f != null && f.length() > 0) ? new Uri[]{camUri} : null;
-            fileCallback.onReceiveValue(uris);
-            fileCallback = null;
+            boolean ok = resultCode == RESULT_OK && f != null && f.length() > 0;
             camUri = null;
+            if (fileCallback != null) {
+                fileCallback.onReceiveValue(ok ? new Uri[]{PhotoProvider.uriFor(this, f)} : null);
+                fileCallback = null;
+            } else if (ok) {
+                sendPhotoToJs(f);
+            } else if (web != null) {
+                web.evaluateJavascript("window.__onCam&&__onCam(null)", null);
+            }
             return;
         }
         if (requestCode == REQ_PICK_IMAGES) {
@@ -137,6 +134,46 @@ public class MainActivity extends Activity {
         web.saveState(out);
     }
 
+    // Mở app camera hệ thống, ghi ảnh vào cacheDir/photos qua PhotoProvider. false = không có app camera.
+    private boolean startCamera() {
+        try {
+            File f = new File(PhotoProvider.dir(this), "cam-" + System.currentTimeMillis() + ".jpg");
+            camUri = PhotoProvider.uriFor(this, f);
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(cam, REQ_CAPTURE);
+            return true;
+        } catch (Exception e) {
+            camUri = null;
+            return false;
+        }
+    }
+
+    // Ảnh chụp -> thu nhỏ (≤1600px) -> base64 -> JS tự lưu vào IndexedDB.
+    private void sendPhotoToJs(File f) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            int sample = 1;
+            while (Math.max(o.outWidth, o.outHeight) / sample > 1600) sample *= 2;
+            BitmapFactory.Options o2 = new BitmapFactory.Options();
+            o2.inSampleSize = sample;
+            Bitmap bm = BitmapFactory.decodeFile(f.getPath(), o2);
+            if (bm == null) throw new Exception("decode");
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            bm.compress(Bitmap.CompressFormat.JPEG, 88, bo);
+            bm.recycle();
+            String b64 = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+            web.evaluateJavascript("window.__onCam&&__onCam('" + b64 + "')", null);
+        } catch (Exception e) {
+            web.evaluateJavascript("window.__onCam&&__onCam(null)", null);
+        } finally {
+            f.delete();
+        }
+    }
+
     // Back: đóng viewer ảnh nếu đang mở, không thì lùi lịch sử web, hết thì thoát app.
     @Override
     public void onBackPressed() {
@@ -156,6 +193,25 @@ public class MainActivity extends Activity {
     private class Bridge {
         private OutputStream os;
         private String name;
+
+        @JavascriptInterface
+        public String appVer() {
+            return APP_VER;
+        }
+
+        // Nút 📷: mở thẳng camera, không đi qua input file (WebView nhiều máy bỏ qua thuộc tính capture).
+        @JavascriptInterface
+        public void openCamera() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (fileCallback != null) {
+                        fileCallback.onReceiveValue(null);
+                        fileCallback = null;
+                    }
+                    if (!startCamera()) web.evaluateJavascript("window.__onCam&&__onCam(null)", null);
+                }
+            });
+        }
 
         @JavascriptInterface
         public boolean begin(String n) {
