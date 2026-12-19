@@ -54,11 +54,12 @@ Theo review: Android 11+ giới hạn package visibility (thiếu `<queries>` ch
 - Manifest: thêm `<queries>` cho `android.media.action.IMAGE_CAPTURE` và `GET_CONTENT image/*`; versionCode 7 / 1.6.
 - `PhotoProvider.query()`: trả `MatrixCursor` với `OpenableColumns.DISPLAY_NAME` + `SIZE` (thay vì `null`).
 - `APP_VER="1.6"` (footer hiện "APK 1.6").
-### Còn chờ user
-- Cài **APK v1.6** (https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.6/OnTap-v1.6.apk, 29,481 bytes, hash khớp, versionCode 7, manifest có `<queries>`, dex có `MatrixCursor`), mở app: footer phải ghi **"Web v6 · APK 1.6"**. Bấm 📷:
-  - Camera mở → xong.
-  - Hiện Toast "Không mở được camera: …" → gửi nguyên văn Toast (đây là chìa khoá chẩn đoán).
-  - Không có Toast, không có gì xảy ra → nhiều khả năng ColorOS chặn; bước tiếp theo là phương án chụp trong app (getUserMedia trong WebView + quyền CAMERA runtime) thay vì gọi app camera ngoài.
+### Đã xác nhận trên máy thật (2026-12-20)
+User (OPPO Reno4, APK): **"ngon chạy đc rồi"** → 📷 mở camera, chụp ảnh vào môn OK với **APK v1.6 + web v6**. Thủ phạm thật: thiếu `<queries>` + `PhotoProvider.query()` trả `null` (+ `MODE_TRUNCATE` ở v1.3/v1.4), cộng việc trước đó máy còn APK cũ nên chỉ rơi về thư viện.
+### Còn lại (chưa làm)
+- Backup/restore dữ liệu (rủi ro mất ảnh — ưu tiên cao nhất).
+- Nén ảnh chọn từ thư viện (ảnh gốc 4–10MB/tấm).
+- Nút "Tải xuống" từng ảnh (`#vdl`) trong APK (hiện chỉ chạy trên Chrome).
 
 ## ĐÃ XONG (2026-12-20, tiếp 4): APK v1.5 — sửa theo review
 Review chỉ ra 3 lỗi thật trong luồng camera:
