@@ -48,7 +48,19 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — FIX (2026-12-20, tiếp 3): "ấn nút camera vẫn chỉ chọn ảnh" (OPPO Reno4, APK)
+## Đang làm — FIX (2026-12-20, tiếp 4): sửa theo review — APK v1.5
+Review chỉ ra 3 lỗi thật trong luồng camera:
+1. **`PhotoProvider.openFile` bỏ qua `mode`** → luôn `MODE_TRUNCATE`, nên ai mở URI để **đọc** cũng làm file về 0 byte → `f.length() > 0` fail âm thầm. Đã sửa: `mode.startsWith("r")` → `MODE_READ_ONLY`, còn lại mới truncate.
+2. **`camUri` mất khi hệ thống dọn RAM** (ColorOS hay kill app khi mở camera) → đã lưu vào `onSaveInstanceState` (`out.putString("camUri", ...)`) và khôi phục trong `onCreate`.
+3. **Nuốt lỗi im lặng** → thêm `Toast` nêu đúng bước: không mở được camera, camera ghi file rỗng, lỗi xử lý ảnh.
+Thêm: **xoay theo EXIF** (`android.media.ExifInterface`, 90/180/270) trước khi nén → ảnh chụp dọc không còn nằm ngang; thu nhỏ đúng 1600px (sample + scale) trước khi base64.
+- APK v1.5: versionCode 6, `APP_VER="1.5"`; web giữ nguyên v6 (không đổi gì phía web).
+### Các bước
+- [x] Sửa `PhotoProvider.openFile` (mode), `MainActivity` (EXIF + scale + Toast + camUri trong savedInstanceState), manifest versionCode 6 / 1.5.
+- [ ] Build + verify APK v1.5, release `apk-v1.5`, push.
+- [ ] (Đề xuất tiếp, chưa làm) Backup/restore dữ liệu; nén ảnh thư viện khi lưu; nút "Tải xuống" từng ảnh trong APK.
+
+## ĐÃ XONG (2026-12-20, tiếp 3): "ấn nút camera vẫn chỉ chọn ảnh" (OPPO Reno4, APK)
 User: bấm 📷 vẫn ra trình chọn ảnh dù đã thấy "Web v5".
 ### Nguyên nhân
 1. **Nghi số 1: máy chưa cài APK v1.3.** APK tải web live nên footer luôn ghi "Web v5" dù APK vẫn là v1.2 → nhìn tưởng đã cập nhật. Code camera nằm ở native (v1.3), web không tự thêm được.

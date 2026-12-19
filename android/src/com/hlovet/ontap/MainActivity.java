@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,6 +22,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -27,7 +30,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
-    static final String APP_VER = "1.4";
+    static final String APP_VER = "1.5";
     private static final String HOST = "hlovet2910-droid.github.io";
     private static final String START_URL = "https://" + HOST + "/on-tap-anh/";
     private static final int REQ_PICK_IMAGES = 1001;
@@ -44,6 +47,11 @@ public class MainActivity extends Activity {
         if (olds != null) {
             long now = System.currentTimeMillis();
             for (File f : olds) if (now - f.lastModified() > 86400000L) f.delete();
+        }
+        // Mở lại sau khi bị hệ thống dọn RAM lúc đang chụp: khôi phục URI ảnh tạm.
+        if (savedInstanceState != null && camUri == null) {
+            String cu = savedInstanceState.getString("camUri");
+            if (cu != null) camUri = Uri.parse(cu);
         }
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0f1117"));
@@ -104,8 +112,9 @@ public class MainActivity extends Activity {
                 fileCallback = null;
             } else if (ok) {
                 sendPhotoToJs(f);
-            } else if (web != null) {
-                web.evaluateJavascript("window.__onCam&&__onCam(null)", null);
+            } else {
+                if (resultCode == RESULT_OK) toast("Camera không ghi được ảnh (file rỗng)");
+                if (web != null) web.evaluateJavascript("window.__onCam&&__onCam(null)", null);
             }
             return;
         }
@@ -131,7 +140,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        if (camUri != null) out.putString("camUri", camUri.toString());
         web.saveState(out);
+    }
+
+    private void toast(String m) {
+        try {
+            Toast.makeText(this, m, Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) {
+        }
     }
 
     // Mở app camera hệ thống, ghi ảnh vào cacheDir/photos qua PhotoProvider. false = không có app camera.
@@ -146,11 +163,12 @@ public class MainActivity extends Activity {
             return true;
         } catch (Exception e) {
             camUri = null;
+            toast("Không mở được camera: " + e);
             return false;
         }
     }
 
-    // Ảnh chụp -> thu nhỏ (≤1600px) -> base64 -> JS tự lưu vào IndexedDB.
+    // Ảnh chụp -> xoay theo EXIF -> thu nhỏ (≤1600px) -> base64 -> JS tự lưu vào IndexedDB.
     private void sendPhotoToJs(File f) {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
@@ -161,13 +179,40 @@ public class MainActivity extends Activity {
             BitmapFactory.Options o2 = new BitmapFactory.Options();
             o2.inSampleSize = sample;
             Bitmap bm = BitmapFactory.decodeFile(f.getPath(), o2);
-            if (bm == null) throw new Exception("decode");
+            if (bm == null) throw new Exception("không đọc được ảnh");
+            int deg = 0;
+            try {
+                int or = new ExifInterface(f.getPath()).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1);
+                if (or == ExifInterface.ORIENTATION_ROTATE_90) deg = 90;
+                else if (or == ExifInterface.ORIENTATION_ROTATE_180) deg = 180;
+                else if (or == ExifInterface.ORIENTATION_ROTATE_270) deg = 270;
+            } catch (Exception ignored) {
+            }
+            if (deg != 0) {
+                Matrix m = new Matrix();
+                m.postRotate(deg);
+                Bitmap r = Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(), m, true);
+                if (r != bm) {
+                    bm.recycle();
+                    bm = r;
+                }
+            }
+            int max = Math.max(bm.getWidth(), bm.getHeight());
+            if (max > 1600) {
+                float sc = 1600f / max;
+                Bitmap r = Bitmap.createScaledBitmap(bm, Math.round(bm.getWidth() * sc), Math.round(bm.getHeight() * sc), true);
+                if (r != bm) {
+                    bm.recycle();
+                    bm = r;
+                }
+            }
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             bm.compress(Bitmap.CompressFormat.JPEG, 88, bo);
             bm.recycle();
             String b64 = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
             web.evaluateJavascript("window.__onCam&&__onCam('" + b64 + "')", null);
         } catch (Exception e) {
+            toast("Lỗi xử lý ảnh chụp: " + e);
             web.evaluateJavascript("window.__onCam&&__onCam(null)", null);
         } finally {
             f.delete();

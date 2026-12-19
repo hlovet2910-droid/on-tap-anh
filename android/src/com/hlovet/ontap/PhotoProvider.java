@@ -61,7 +61,10 @@ public class PhotoProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        return ParcelFileDescriptor.open(fileFor(getContext(), uri),
-            ParcelFileDescriptor.MODE_READ_WRITE | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE);
+        // Tôn trọng mode: mở "r" chỉ đọc (nếu truncate cả khi đọc thì file bị xoá trắng).
+        int flags = mode != null && mode.startsWith("r")
+            ? ParcelFileDescriptor.MODE_READ_ONLY
+            : ParcelFileDescriptor.MODE_READ_WRITE | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE;
+        return ParcelFileDescriptor.open(fileFor(getContext(), uri), flags);
     }
 }
