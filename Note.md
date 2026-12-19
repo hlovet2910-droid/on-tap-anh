@@ -48,7 +48,19 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — FIX (2026-12-20, tiếp 4): sửa theo review — APK v1.5
+## Đang làm — FIX (2026-12-20, tiếp 5): APK v1.6 — <queries> + PhotoProvider.query()
+Theo review: Android 11+ giới hạn package visibility (thiếu `<queries>` cho `ACTION_IMAGE_CAPTURE`) và `PhotoProvider.query()` trả `null` khiến vài app camera hỏi tên/dung lượng rồi crash im lặng.
+### Đã sửa
+- Manifest: thêm `<queries>` cho `android.media.action.IMAGE_CAPTURE` và `GET_CONTENT image/*`; versionCode 7 / 1.6.
+- `PhotoProvider.query()`: trả `MatrixCursor` với `OpenableColumns.DISPLAY_NAME` + `SIZE` (thay vì `null`).
+- `APP_VER="1.6"` (footer hiện "APK 1.6").
+### Còn chờ user
+- Cài **APK v1.6**, mở app: footer phải ghi **"Web v6 · APK 1.6"**. Bấm 📷:
+  - Camera mở → xong.
+  - Hiện Toast "Không mở được camera: …" → gửi nguyên văn Toast (đây là chìa khoá chẩn đoán).
+  - Không có Toast, không có gì xảy ra → nhiều khả năng ColorOS chặn; bước tiếp theo là phương án chụp trong app (getUserMedia trong WebView + quyền CAMERA runtime) thay vì gọi app camera ngoài.
+
+## ĐÃ XONG (2026-12-20, tiếp 4): APK v1.5 — sửa theo review
 Review chỉ ra 3 lỗi thật trong luồng camera:
 1. **`PhotoProvider.openFile` bỏ qua `mode`** → luôn `MODE_TRUNCATE`, nên ai mở URI để **đọc** cũng làm file về 0 byte → `f.length() > 0` fail âm thầm. Đã sửa: `mode.startsWith("r")` → `MODE_READ_ONLY`, còn lại mới truncate.
 2. **`camUri` mất khi hệ thống dọn RAM** (ColorOS hay kill app khi mở camera) → đã lưu vào `onSaveInstanceState` (`out.putString("camUri", ...)`) và khôi phục trong `onCreate`.

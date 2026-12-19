@@ -30,7 +30,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
-    static final String APP_VER = "1.5";
+    static final String APP_VER = "1.6";
     private static final String HOST = "hlovet2910-droid.github.io";
     private static final String START_URL = "https://" + HOST + "/on-tap-anh/";
     private static final int REQ_PICK_IMAGES = 1001;
