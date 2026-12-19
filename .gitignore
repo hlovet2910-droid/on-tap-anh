@@ -1,0 +1,5 @@
+apk/
+android/build/
+*.keystore
+*.jks
+password.txt

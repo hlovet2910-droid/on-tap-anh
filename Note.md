@@ -48,8 +48,33 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm
-- (trống) — v1 đã xong và đang chạy online. Chờ user cài lên điện thoại và báo lỗi (nếu có).
+## Đang làm — YÊU CẦU MỚI (2026-12-20): đóng gói thêm file APK, bên trong vẫn là web
+User hỏi: "có cách nào trực tiếp tải file apk nhưng bên trong vẫn là web không" → CÓ: bọc web bằng **Android WebView** (1 Activity, load thẳng URL GitHub Pages).
+
+### Phương án chốt
+- APK = 1 `MainActivity` Java mở WebView load `https://hlovet2910-droid.github.io/on-tap-anh/` (JS + DOM storage + database bật). Web ưu tiên là URL live → sửa web trên GitHub là app tự cập nhật, không cần build lại APK. Offline nhờ service worker có sẵn. Nút Back Android: `webView.canGoBack()` → `goBack()`, hết thì thoát.
+- **Không dùng Gradle** (nặng, cần tải nhiều). Build raw bằng SDK tools: `aapt2` (compile/link res + manifest + android.jar) → `javac` → `d8` → đóng gói classes.dex → `zipalign` → `apksigner`.
+- Ký APK bằng **keystore riêng** (không phải debug key) để sau này cài đè bản mới giữ nguyên dữ liệu. Keystore + mật khẩu để **ngoài repo** (repo public!): `C:\Users\ASUS\android-keys\` (file `ontap.keystore` + `password.txt`).
+- Môi trường: JDK 21 có sẵn (`JAVA_HOME`). Chưa có Android SDK → tải cmdline-tools vào `C:\Users\ASUS\AppData\Local\Android\Sdk`, cài `platforms;android-35` + `build-tools;35.0.0`. Không có Android Studio/emulator → không test chạy thật trên máy ảo được, chỉ kiểm bằng `aapt2 dump badging` + `apksigner verify` + xem cấu trúc zip.
+- Ko dùng GitHub Actions vì token `gh` thiếu scope `workflow`.
+- **Dữ liệu**: WebView có kho IndexedDB RIÊNG, tách khỏi Chrome (bản PWA cài từ Chrome không thấy ảnh của APK và ngược lại). Cài đè bản APK mới (cùng keystore) giữ dữ liệu; gỡ app là mất. Nên chọn 1 trong 2 (khuyên dùng APK) để up ảnh.
+- Hạn chế WebView: `navigator.share` không có (nút Chia sẻ tự ẩn), nút "Tải xuống" (blob `a.download`) không chạy nếu không thêm DownloadListener → để sau, ghi nhận.
+- Phát hành: đưa APK lên GitHub **Release** của repo `on-tap-anh` (tag `v1-apk`) để có link tải trực tiếp; đồng thời giữ file trong thư mục dự án (vd `apk/OnTap-v1.apk`, gitignore hay không tùy dung lượng — APK nhỏ thì để luôn cũng được; nếu commit APK thì mỗi lần build lại phải tăng version).
+
+### Các bước
+- [x] Cập nhật Note.md.
+- [x] Cài Android SDK vào `C:\Users\ASUS\AppData\Local\Android\Sdk`: cmdline-tools latest (143MB, từ `dl.google.com/android/repository/commandlinetools-win-13114758_latest.zip`), chấp nhận license, cài `platforms;android-35` + `build-tools;35.0.0` (có `aapt2.exe`, `d8.bat`, `zipalign.exe`, `apksigner.bat`, `lib/d8.jar`, `lib/apksigner.jar`, `platforms/android-35/android.jar`). JDK 21 sẵn có ở `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot`.
+- [x] Tạo project raw trong `android/`: `AndroidManifest.xml` (package `com.hlovet.ontap`, versionCode 1 / versionName 1.0, minSdk 24, targetSdk 34 — cố ý không lên 35 vì Android 15 ép edge-to-edge làm WebView đè lên status bar), `src/com/hlovet/ontap/MainActivity.java`, `res/values/{strings,styles}.xml`, `res/mipmap-{mdpi..xxxhdpi}/ic_launcher.png` (48/72/96/144/192, resize từ icon-512.png), `android/.gitignore`.
+  - `MainActivity`: WebView nền `#0f1117`, JS + DOM storage + database bật, tắt file/content access, link ngoài mở bằng trình duyệt; `onBackPressed` gọi JS: nếu `#viewer` đang mở thì bấm `#vclose` đóng viewer, không thì `web.goBack()`, hết thì thoát app; `onSaveInstanceState` lưu state WebView.
+- [x] Keystore riêng: `C:\Users\ASUS\android-keys\ontap.keystore` (alias `ontap`, RSA 2048, hạn 10000 ngày, mật khẩu random ở `C:\Users\ASUS\android-keys\password.txt`, KHÔNG nằm trong repo). SHA-256 cert: `f906969da96fce6a560730a9f316937e42e118b588c8901c644588d778853309`.
+- [x] `android/build.ps1`: aapt2 compile/link → javac (source/target 8) → d8 → `jar --update` thêm classes.dex → zipalign → apksigner sign → copy ra `apk/OnTap-v<VersionName>.apk`. Có tham số `-VersionCode`, `-VersionName`.
+  - **Bẫy đã gặp:** `aapt2.exe` và `apksigner.bat` (Java) KHÔNG chịu đường dẫn có dấu tiếng Việt ("App lưu nội dung học") → script copy source sang `%TEMP%\ontap-android-build\proj` (ASCII) để build, ký ở `%TEMP%\ontap-android-build\out.apk` rồi `Copy-Item` ra `apk/` (PowerShell copy được Unicode).
+- [x] Build thành công: `apk/OnTap-v1.0.apk` — **21 KB** (rất nhỏ vì không nhúng web, chỉ WebView load URL live).
+  - `aapt2 dump badging`: package `com.hlovet.ontap` versionCode 1 versionName 1.0, minSdk 24, targetSdk 34, label "Ôn tập", launchable-activity `com.hlovet.ontap.MainActivity`, quyền INTERNET.
+  - `apksigner verify -v`: Verifies; v2 true, v3 true (v1 false — không sao vì minSdk 24 dùng v2+). Lưu ý: verify/sign phải chạy trên bản copy ở đường dẫn ASCII (bản trong `apk/` có dấu tiếng Việt nên apksigner không đọc được).
+  - Zip có: `AndroidManifest.xml`, `resources.arsc`, 5 icon mipmap, `classes.dex` (4992 bytes), META-INF signature.
+- [ ] Tạo GitHub Release + upload APK, kiểm link tải trực tiếp trả 200.
+- [ ] Ghi link tải vào Note.md, commit/push (repo có thêm `android/`, `.gitignore` gốc; `apk/` bị gitignore, chỉ nằm trên Release).
 
 ## Sẽ làm
 - [ ] User test trên điện thoại thật: cài PWA, tạo môn, up ảnh từ thư viện/camera, ghi chú, tắt mạng mở lại xem còn chạy không.
