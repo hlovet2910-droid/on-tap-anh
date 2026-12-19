@@ -1,280 +1,280 @@
-﻿# Note tiáº¿n Ä‘á»™ â€” App lÆ°u áº£nh Ã´n táº­p theo mÃ´n
+# Note tiến độ — App lưu ảnh ôn tập theo môn
 
-> Cáº­p nháº­t láº§n cuá»‘i: 2026-12-20
-> ThÆ° má»¥c dá»± Ã¡n: `C:\Users\ASUS\Downloads\App lÆ°u ná»™i dung há»c\`
+> Cập nhật lần cuối: 2026-12-20
+> Thư mục dự án: `C:\Users\ASUS\Downloads\App lưu nội dung học\`
 
-## Má»¥c tiÃªu
-Web lÆ°u áº£nh tÃ i liá»‡u theo tá»«ng mÃ´n há»c (má»—i mÃ´n = 1 thÆ° má»¥c riÃªng), xem láº¡i Ä‘á»ƒ Ã´n thi.
-Cháº¡y trÃªn **Android** dÆ°á»›i dáº¡ng **PWA** (cÃ i vÃ o mÃ n hÃ¬nh chÃ­nh, cháº¡y offline nhÆ° app).
-Sau nÃ y: Ä‘Æ°a áº£nh cho AI Ä‘á»c Ä‘á»ƒ tá»•ng há»£p ná»™i dung Ã´n cuá»‘i kÃ¬ (chÆ°a lÃ m).
+## Mục tiêu
+Web lưu ảnh tài liệu theo từng môn học (mỗi môn = 1 thư mục riêng), xem lại để ôn thi.
+Chạy trên **Android** dưới dạng **PWA** (cài vào màn hình chính, chạy offline như app).
+Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì (chưa làm).
 
-## Quyáº¿t Ä‘á»‹nh ká»¹ thuáº­t
-- **PWA thuáº§n, khÃ´ng framework, khÃ´ng build step**: 1 file `index.html` chá»©a HTML+CSS+JS, + `manifest.webmanifest`, `sw.js`, 2 icon PNG.
-- **Dá»¯ liá»‡u lÆ°u hoÃ n toÃ n trong mÃ¡y** báº±ng IndexedDB (DB `kho-anh-on-tap`, 2 store: `subjects` {id,name,createdAt}, `images` {id,subjectId,blob,name,note,createdAt}). KhÃ´ng server, khÃ´ng tÃ i khoáº£n, áº£nh khÃ´ng rá»i khá»i mÃ¡y.
-- áº¢nh giá»¯ nguyÃªn file gá»‘c (khÃ´ng nÃ©n) Ä‘á»ƒ sau nÃ y AI Ä‘á»c chá»¯ rÃµ.
-- Äiá»u hÆ°á»›ng báº±ng hash: `#s/<id>` = mÃ n hÃ¬nh 1 mÃ´n; hash rá»—ng = trang chá»§.
-- Offline: service worker cache-first. **Khi sá»­a `index.html` pháº£i tÄƒng `V` trong `sw.js`** Ä‘á»ƒ Ä‘iá»‡n thoáº¡i nháº­n báº£n má»›i.
+## Quyết định kỹ thuật
+- **PWA thuần, không framework, không build step**: 1 file `index.html` chứa HTML+CSS+JS, + `manifest.webmanifest`, `sw.js`, 2 icon PNG.
+- **Dữ liệu lưu hoàn toàn trong máy** bằng IndexedDB (DB `kho-anh-on-tap`, 2 store: `subjects` {id,name,createdAt}, `images` {id,subjectId,blob,name,note,createdAt}). Không server, không tài khoản, ảnh không rời khỏi máy.
+- Ảnh giữ nguyên file gốc (không nén) để sau này AI đọc chữ rõ.
+- Điều hướng bằng hash: `#s/<id>` = màn hình 1 môn; hash rỗng = trang chủ.
+- Offline: service worker cache-first. **Khi sửa `index.html` phải tăng `V` trong `sw.js`** để điện thoại nhận bản mới.
 
-## ÄÃ£ lÃ m
-- [x] Kháº£o sÃ¡t thÆ° má»¥c, xÃ¡c nháº­n `Note.md` trá»‘ng, Node v24.19.0 cÃ³ sáºµn.
-- [x] Chá»‘t yÃªu cáº§u vá»›i user: PWA (khÃ´ng APK), v1 chá»‰ lÆ°u + xem + ghi chÃº, AI Ä‘á»ƒ sau.
-- [x] Viáº¿t `index.html`: 
-  - Trang chá»§: danh sÃ¡ch mÃ´n (thumbnail áº£nh má»›i nháº¥t, sá»‘ áº£nh), nÃºt "ï¼‹ MÃ´n má»›i", nÃºt âœï¸ Ä‘á»•i tÃªn, ðŸ—‘ xÃ³a mÃ´n (xÃ³a luÃ´n áº£nh trong mÃ´n, cÃ³ confirm).
-  - Trong mÃ´n: lÆ°á»›i 3 cá»™t áº£nh, nÃºt "â†" vá» trang chá»§, nÃºt "ï¼‹ áº¢nh" táº£i nhiá»u áº£nh cÃ¹ng lÃºc (cÃ³ mÃ n hÃ¬nh chá» tiáº¿n Ä‘á»™).
-  - Xem áº£nh toÃ n mÃ n hÃ¬nh: â€¹ â€º chuyá»ƒn áº£nh, ghi chÃº tá»± lÆ°u sau 400ms, Táº£i xuá»‘ng, Chia sáº» (Web Share náº¿u mÃ¡y há»— trá»£), XÃ³a áº£nh.
-  - Xin quyá»n lÆ°u trá»¯ bá»n (`navigator.storage.persist()`).
-- [x] Viáº¿t `manifest.webmanifest` (standalone, theme `#4f46e5`, icon 192/512 any + maskable).
-- [x] Viáº¿t `sw.js` cache-first, xÃ³a cache cÅ© khi Ä‘á»•i version.
-- [x] Táº¡o `icon-192.png`, `icon-512.png` (ná»n tÃ­m, hÃ¬nh cuá»‘n sÃ¡ch) báº±ng PowerShell System.Drawing.
+## Đã làm
+- [x] Khảo sát thư mục, xác nhận `Note.md` trống, Node v24.19.0 có sẵn.
+- [x] Chốt yêu cầu với user: PWA (không APK), v1 chỉ lưu + xem + ghi chú, AI để sau.
+- [x] Viết `index.html`: 
+  - Trang chủ: danh sách môn (thumbnail ảnh mới nhất, số ảnh), nút "＋ Môn mới", nút ✏️ đổi tên, 🗑 xóa môn (xóa luôn ảnh trong môn, có confirm).
+  - Trong môn: lưới 3 cột ảnh, nút "←" về trang chủ, nút "＋ Ảnh" tải nhiều ảnh cùng lúc (có màn hình chờ tiến độ).
+  - Xem ảnh toàn màn hình: ‹ › chuyển ảnh, ghi chú tự lưu sau 400ms, Tải xuống, Chia sẻ (Web Share nếu máy hỗ trợ), Xóa ảnh.
+  - Xin quyền lưu trữ bền (`navigator.storage.persist()`).
+- [x] Viết `manifest.webmanifest` (standalone, theme `#4f46e5`, icon 192/512 any + maskable).
+- [x] Viết `sw.js` cache-first, xóa cache cũ khi đổi version.
+- [x] Tạo `icon-192.png`, `icon-512.png` (nền tím, hình cuốn sách) bằng PowerShell System.Drawing.
 
-- [x] Cháº¡y thá»­ local: `python -m http.server 8080 --bind 127.0.0.1` â†’ 200 OK.
-- [x] Test tá»± Ä‘á»™ng báº±ng Chrome headless 159 (profile táº¡m `%TEMP%\opencode\pwa-test-profile`, cá»•ng CDP 9222, script `%TEMP%\pwa-test\flow.py` + `run.mjs`) â€” **táº¥t cáº£ PASS**:
-  - Trang chá»§ rá»—ng hiá»‡n Ä‘Ãºng hÆ°á»›ng dáº«n; táº¡o mÃ´n "Giai tich 2" â†’ vÃ o Ä‘Ãºng `#s/<id>`.
-  - Up 3 áº£nh PNG 900Ã—1200 â†’ lÆ°á»›i 3 áº£nh, thumbnail load Ä‘á»§ (`naturalWidth=900`), háº¿t mÃ n hÃ¬nh chá».
-  - Má»Ÿ viewer: áº£nh hiá»ƒn thá»‹, tÃªn "1/3 Â· bai-3.png"; ghi chÃº tá»± lÆ°u vÃ o IndexedDB sau ~1s (kiá»ƒm tra trá»±c tiáº¿p DB: `bai-3.png: "On dao ham, tich phan tung phan"`).
-  - â€¹ â€º chuyá»ƒn áº£nh Ä‘Ãºng, quay láº¡i áº£nh cÅ© váº«n cÃ²n ghi chÃº.
-  - Reload trang: váº«n á»Ÿ trong mÃ´n, cÃ²n Ä‘á»§ 3 áº£nh (IndexedDB bá»n).
-  - ÄÃ³ng Chrome, má»Ÿ láº¡i cÃ¹ng profile: dá»¯ liá»‡u váº«n cÃ²n (bá»n qua restart).
-  - NÃºt â† vá» trang chá»§: hiá»‡n "Giai tich 2 / 3 áº£nh / âœï¸ ðŸ—‘", thumbnail bÃ¬a lÃ  áº£nh má»›i nháº¥t.
-  - XÃ³a 1 áº£nh trong viewer â†’ tá»± nháº£y sang áº£nh káº¿ (1/2), lÆ°á»›i cÃ²n 2 áº£nh; vá» home bÃ¡o "2 áº£nh".
-  - XÃ³a mÃ´n â†’ vá» tráº¡ng thÃ¡i rá»—ng ban Ä‘áº§u.
-  - `window.__errs` rá»—ng (khÃ´ng lá»—i JS), service worker Ä‘Äƒng kÃ½ 1 báº£n, manifest tráº£ 200 `application/manifest+json`.
-  - ÄÃ£ chá»¥p 3 áº£nh mÃ n hÃ¬nh (home / lÆ°á»›i áº£nh / viewer) xem báº±ng máº¯t: bá»‘ cá»¥c mobile á»•n.
-- [x] Cáº­p nháº­t Note.md sau tá»«ng bÆ°á»›c theo yÃªu cáº§u user.
+- [x] Chạy thử local: `python -m http.server 8080 --bind 127.0.0.1` → 200 OK.
+- [x] Test tự động bằng Chrome headless 159 (profile tạm `%TEMP%\opencode\pwa-test-profile`, cổng CDP 9222, script `%TEMP%\pwa-test\flow.py` + `run.mjs`) — **tất cả PASS**:
+  - Trang chủ rỗng hiện đúng hướng dẫn; tạo môn "Giai tich 2" → vào đúng `#s/<id>`.
+  - Up 3 ảnh PNG 900×1200 → lưới 3 ảnh, thumbnail load đủ (`naturalWidth=900`), hết màn hình chờ.
+  - Mở viewer: ảnh hiển thị, tên "1/3 · bai-3.png"; ghi chú tự lưu vào IndexedDB sau ~1s (kiểm tra trực tiếp DB: `bai-3.png: "On dao ham, tich phan tung phan"`).
+  - ‹ › chuyển ảnh đúng, quay lại ảnh cũ vẫn còn ghi chú.
+  - Reload trang: vẫn ở trong môn, còn đủ 3 ảnh (IndexedDB bền).
+  - Đóng Chrome, mở lại cùng profile: dữ liệu vẫn còn (bền qua restart).
+  - Nút ← về trang chủ: hiện "Giai tich 2 / 3 ảnh / ✏️ 🗑", thumbnail bìa là ảnh mới nhất.
+  - Xóa 1 ảnh trong viewer → tự nhảy sang ảnh kế (1/2), lưới còn 2 ảnh; về home báo "2 ảnh".
+  - Xóa môn → về trạng thái rỗng ban đầu.
+  - `window.__errs` rỗng (không lỗi JS), service worker đăng ký 1 bản, manifest trả 200 `application/manifest+json`.
+  - Đã chụp 3 ảnh màn hình (home / lưới ảnh / viewer) xem bằng mắt: bố cục mobile ổn.
+- [x] Cập nhật Note.md sau từng bước theo yêu cầu user.
 
-- [x] Deploy **GitHub Pages** (repo public `hlovet2910-droid/on-tap-anh`, nhÃ¡nh `main`, thÆ° má»¥c gá»‘c `/`):
-  - Link cháº¡y tháº­t: **https://hlovet2910-droid.github.io/on-tap-anh/**
-  - Kiá»ƒm tra live: `/`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` Ä‘á»u 200; má»Ÿ báº±ng Chrome headless: title Ä‘Ãºng, service worker active táº¡i `.../on-tap-anh/sw.js`, manifest 0 lá»—i, `Page.getInstallabilityErrors` = `[]` (cÃ i PWA Ä‘Æ°á»£c).
-  - ÄÃ£ dá»n: táº¯t Chrome test (cá»•ng 9222), táº¯t python http.server (8080), xÃ³a profile test táº¡m.
-- [x] Viáº¿t hÆ°á»›ng dáº«n cÃ i lÃªn Android (bÃªn dÆ°á»›i).
+- [x] Deploy **GitHub Pages** (repo public `hlovet2910-droid/on-tap-anh`, nhánh `main`, thư mục gốc `/`):
+  - Link chạy thật: **https://hlovet2910-droid.github.io/on-tap-anh/**
+  - Kiểm tra live: `/`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` đều 200; mở bằng Chrome headless: title đúng, service worker active tại `.../on-tap-anh/sw.js`, manifest 0 lỗi, `Page.getInstallabilityErrors` = `[]` (cài PWA được).
+  - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
+- [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Äang lÃ m â€” FIX (2026-12-20, tiáº¿p 3): "áº¥n nÃºt camera váº«n chá»‰ chá»n áº£nh" (OPPO Reno4, APK)
-User: báº¥m ðŸ“· váº«n ra trÃ¬nh chá»n áº£nh dÃ¹ Ä‘Ã£ tháº¥y "Web v5".
-### NguyÃªn nhÃ¢n
-1. **Nghi sá»‘ 1: mÃ¡y chÆ°a cÃ i APK v1.3.** APK táº£i web live nÃªn footer luÃ´n ghi "Web v5" dÃ¹ APK váº«n lÃ  v1.2 â†’ nhÃ¬n tÆ°á»Ÿng Ä‘Ã£ cáº­p nháº­t. Code camera náº±m á»Ÿ native (v1.3), web khÃ´ng tá»± thÃªm Ä‘Æ°á»£c.
-2. Nghi sá»‘ 2: WebView ColorOS tráº£ `FileChooserParams.isCaptureEnabled() == false` vá»›i `capture="environment"` â†’ rÆ¡i vÃ o nhÃ¡nh má»Ÿ thÆ° viá»‡n.
-### CÃ¡ch sá»­a (khÃ´ng phá»¥ thuá»™c `capture` ná»¯a)
-- NÃºt ðŸ“· gá»i tháº³ng cáº§u ná»‘i native: `AndroidSave.openCamera()` (náº¿u cÃ³) â†’ `startCamera()` â†’ `ACTION_IMAGE_CAPTURE` + `PhotoProvider` (content://) â†’ `onActivityResult` Ä‘á»c file táº¡m, **thu nhá» â‰¤1600px**, nÃ©n JPEG 88, base64 â†’ `window.__onCam(b64)` â†’ web dá»±ng `File` rá»“i `saveFiles()` nhÆ° áº£nh thÆ°á»ng. KhÃ´ng cÃ³ bridge (browser/APK cÅ©) thÃ¬ fallback `#pickCam.click()`.
-- Footer hiá»‡n **phiÃªn báº£n APK**: `AndroidSave.appVer()` â†’ "Web v6 Â· APK 1.4 Â· Táº£i báº£n má»›i" (APK cÅ© khÃ´ng cÃ³ hÃ m â†’ chá»‰ hiá»‡n "Web v6") â†’ phÃ¢n biá»‡t Ä‘Æ°á»£c ngay lá»—i do chÆ°a cÃ i APK.
-- Giá»¯ nhÃ¡nh `isCaptureEnabled()` lÃ m dá»± phÃ²ng; nÃ³ cÅ©ng dÃ¹ng chung `startCamera()`.
+## Đang làm — FIX (2026-12-20, tiếp 3): "ấn nút camera vẫn chỉ chọn ảnh" (OPPO Reno4, APK)
+User: bấm 📷 vẫn ra trình chọn ảnh dù đã thấy "Web v5".
+### Nguyên nhân
+1. **Nghi số 1: máy chưa cài APK v1.3.** APK tải web live nên footer luôn ghi "Web v5" dù APK vẫn là v1.2 → nhìn tưởng đã cập nhật. Code camera nằm ở native (v1.3), web không tự thêm được.
+2. Nghi số 2: WebView ColorOS trả `FileChooserParams.isCaptureEnabled() == false` với `capture="environment"` → rơi vào nhánh mở thư viện.
+### Cách sửa (không phụ thuộc `capture` nữa)
+- Nút 📷 gọi thẳng cầu nối native: `AndroidSave.openCamera()` (nếu có) → `startCamera()` → `ACTION_IMAGE_CAPTURE` + `PhotoProvider` (content://) → `onActivityResult` đọc file tạm, **thu nhỏ ≤1600px**, nén JPEG 88, base64 → `window.__onCam(b64)` → web dựng `File` rồi `saveFiles()` như ảnh thường. Không có bridge (browser/APK cũ) thì fallback `#pickCam.click()`.
+- Footer hiện **phiên bản APK**: `AndroidSave.appVer()` → "Web v6 · APK 1.4 · Tải bản mới" (APK cũ không có hàm → chỉ hiện "Web v6") → phân biệt được ngay lỗi do chưa cài APK.
+- Giữ nhánh `isCaptureEnabled()` làm dự phòng; nó cũng dùng chung `startCamera()`.
 - APK v1.4: versionCode 5; web v6; sw v6.
-### CÃ¡c bÆ°á»›c
-- [x] Sá»­a `MainActivity.java`: `APP_VER="1.4"`, `startCamera()`, `sendPhotoToJs(File)` (BitmapFactory inSampleSize + Base64.NO_WRAP, xÃ³a file táº¡m), `onActivityResult` REQ_CAPTURE chia 2 nhÃ¡nh (input file â†” bridge), Bridge thÃªm `appVer()` + `openCamera()` (runOnUiThread).
-- [x] `index.html`: `WEB_V='v6'`, `APK_V` + footer, `window.__onCam`, `hasNativeCam()`, nÃºt ðŸ“· Æ°u tiÃªn bridge.
+### Các bước
+- [x] Sửa `MainActivity.java`: `APP_VER="1.4"`, `startCamera()`, `sendPhotoToJs(File)` (BitmapFactory inSampleSize + Base64.NO_WRAP, xóa file tạm), `onActivityResult` REQ_CAPTURE chia 2 nhánh (input file ↔ bridge), Bridge thêm `appVer()` + `openCamera()` (runOnUiThread).
+- [x] `index.html`: `WEB_V='v6'`, `APK_V` + footer, `window.__onCam`, `hasNativeCam()`, nút 📷 ưu tiên bridge.
 - [x] `sw.js` V='v6'; manifest versionCode 5 / 1.4.
-- [x] Build `apk/OnTap-v1.4.apk` **25,383 bytes** â€” verify v2+v3 OK, cÃ¹ng cert, badging versionCode 5/1.4, dex cÃ³ `openCamera`/`appVer`/`__onCam`/`sendPhotoToJs`/`IMAGE_CAPTURE`.
-- [x] Test web headless (`%TEMP%\pwa-test\v6-test.mjs`) â€” PASS: footer "Web v6"; cÃ³ `#camBtn` vÃ  `window.__onCam`; giáº£ láº­p native gá»­i base64 â†’ áº£nh vÃ o lÆ°á»›i, má»Ÿ viewer Ä‘Æ°á»£c, `__onCam(null)` khÃ´ng lá»—i, khÃ´ng banner lá»—i.
-- [x] Release **`apk-v1.4`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.4/OnTap-v1.4.apk â€” 200, 25,383 bytes, hash trÃ¹ng.
-- [x] Commit + push; Pages build xong; live cÃ³ `WEB_V = 'v6'`, `AndroidSave.openCamera`, `AndroidSave.appVer`, `sw.js` v6.
-- [ ] User test: cÃ i APK v1.4 â†’ footer pháº£i ghi **"Web v6 Â· APK 1.4"** â†’ vÃ o mÃ´n â†’ ðŸ“· má»Ÿ camera.
-### Nháº¯c user
-CÃ i **APK v1.4** (link release), má»Ÿ app â†’ footer pháº£i ghi **"Web v6 Â· APK 1.4"**. Náº¿u chá»‰ ghi "Web v6" â†’ APK chÆ°a lÃªn báº£n má»›i.
+- [x] Build `apk/OnTap-v1.4.apk` **25,383 bytes** — verify v2+v3 OK, cùng cert, badging versionCode 5/1.4, dex có `openCamera`/`appVer`/`__onCam`/`sendPhotoToJs`/`IMAGE_CAPTURE`.
+- [x] Test web headless (`%TEMP%\pwa-test\v6-test.mjs`) — PASS: footer "Web v6"; có `#camBtn` + `window.__onCam`; giả lập native gửi base64 → ảnh vào lưới, mở viewer được; `__onCam(null)` không lỗi; không banner lỗi.
+- [x] Release **`apk-v1.4`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.4/OnTap-v1.4.apk — 200, 25,383 bytes, hash trùng.
+- [x] Commit + push; Pages build xong; live có `WEB_V = 'v6'`, `AndroidSave.openCamera`, `AndroidSave.appVer`, `sw.js` v6.
+- [ ] User test: cài APK v1.4 → footer phải ghi **"Web v6 · APK 1.4"** → vào môn → 📷 mở camera.
+### Nhắc user
+Cài **APK v1.4** (link release), mở app → footer phải ghi **"Web v6 · APK 1.4"**. Nếu chỉ ghi "Web v6" → APK chưa lên bản mới.
 
 
-User: "thÃªm tÃ­nh nÄƒng chá»¥p luÃ´n chá»© khÃ´ng pháº£i má»—i táº£i áº£nh ná»¯a".
-### Thiáº¿t káº¿ chá»‘t
-- Web (`index.html`): thÃªm `<input type="file" id="pickCam" accept="image/*" capture="environment" hidden>` + nÃºt **ðŸ“·** trÃªn header mÃ n hÃ¬nh mÃ´n (cáº¡nh nÃºt ï¼‹ áº¢nh). TÃ¡ch hÃ m `saveFiles(files)` dÃ¹ng chung cho cáº£ 2 input (thÆ° viá»‡n + camera). `WEB_V` â†’ **v5**, `sw.js` V â†’ **v5**. CSS: thu nhá» nÃºt header khi mÃ n háº¹p (`@media max-width:400px`) Ä‘á»ƒ Ä‘á»§ chá»—.
-- TrÃªn Chrome/PWA: `capture` má»Ÿ tháº³ng camera cá»§a mÃ¡y (Android Chrome) â€” khÃ´ng cáº§n code native.
-- APK (`MainActivity`): `onShowFileChooser` kiá»ƒm `params.isCaptureEnabled()` â†’ náº¿u true má»Ÿ `MediaStore.ACTION_IMAGE_CAPTURE` ghi vÃ o file táº¡m trong `cacheDir/photos` qua **ContentProvider tá»± viáº¿t** (khÃ´ng dÃ¹ng AndroidX FileProvider vÃ¬ build raw khÃ´ng cÃ³ AAR): thÃªm `PhotoProvider extends ContentProvider` (authority `com.hlovet.ontap.photo`, `openFile` map `cacheDir/photos/<name>`, `grantUriPermissions=true`, `exported=false`), intent thÃªm `FLAG_GRANT_WRITE_URI_PERMISSION|READ` + `EXTRA_OUTPUT`. `onActivityResult` mÃ£ 1002: OK â†’ tráº£ `[camUri]`, há»§y â†’ tráº£ `null` (trÃ¡nh treo callback). XÃ³a áº£nh táº¡m cÅ© trong `cacheDir/photos` lÃºc `onCreate`.
-- KhÃ´ng khai bÃ¡o quyá»n `CAMERA` (dÃ¹ng app camera há»‡ thá»‘ng qua ACTION_IMAGE_CAPTURE) â†’ khÃ´ng pháº£i xin quyá»n runtime.
+User: "thêm tính năng chụp luôn chứ không phải mỗi tải ảnh nữa".
+### Thiết kế chốt
+- Web (`index.html`): thêm `<input type="file" id="pickCam" accept="image/*" capture="environment" hidden>` + nút **📷** trên header màn hình môn (cạnh nút ＋ Ảnh). Tách hàm `saveFiles(files)` dùng chung cho cả 2 input (thư viện + camera). `WEB_V` → **v5**, `sw.js` V → **v5**. CSS: thu nhỏ nút header khi màn hẹp (`@media max-width:400px`) để đủ chỗ.
+- Trên Chrome/PWA: `capture` mở thẳng camera của máy (Android Chrome) — không cần code native.
+- APK (`MainActivity`): `onShowFileChooser` kiểm `params.isCaptureEnabled()` → nếu true mở `MediaStore.ACTION_IMAGE_CAPTURE` ghi vào file tạm trong `cacheDir/photos` qua **ContentProvider tự viết** (không dùng AndroidX FileProvider vì build raw không có AAR): thêm `PhotoProvider extends ContentProvider` (authority `com.hlovet.ontap.photo`, `openFile` map `cacheDir/photos/<name>`, `grantUriPermissions=true`, `exported=false`), intent thêm `FLAG_GRANT_WRITE_URI_PERMISSION|READ` + `EXTRA_OUTPUT`. `onActivityResult` mã 1002: OK → trả `[camUri]`, hủy → trả `null` (tránh treo callback). Xóa ảnh tạm cũ trong `cacheDir/photos` lúc `onCreate`.
+- Không khai báo quyền `CAMERA` (dùng app camera hệ thống qua ACTION_IMAGE_CAPTURE) → không phải xin quyền runtime.
 - Manifest: versionCode 4 / versionName 1.3. Release `apk-v1.3`.
-### CÃ¡c bÆ°á»›c (XONG Háº¾T)
-- [x] Cáº­p nháº­t Note.
-- [x] Sá»­a index.html: `#pickCam` (`accept="image/*" capture="environment"`), nÃºt ðŸ“· (`#camBtn`), hÃ m `saveFiles(files)` + `onPick(input)` dÃ¹ng chung cho 2 input, `WEB_V='v5'`, CSS `@media (max-width:400px)` thu nhá» nÃºt header, text hÆ°á»›ng dáº«n mÃ´n rá»—ng cÃ³ ðŸ“·.
+### Các bước (XONG HẾT)
+- [x] Cập nhật Note.
+- [x] Sửa index.html: `#pickCam` (`accept="image/*" capture="environment"`), nút 📷 (`#camBtn`), hàm `saveFiles(files)` + `onPick(input)` dùng chung cho 2 input, `WEB_V='v5'`, CSS `@media (max-width:400px)` thu nhỏ nút header, text hướng dẫn môn rỗng có 📷.
 - [x] `sw.js` V='v5'.
-- [x] Test web headless (`%TEMP%\pwa-test\cam-test.mjs`) â€” PASS: footer "Web v5"; `#camBtn` áº©n á»Ÿ trang chá»§, hiá»‡n trong mÃ´n; header mÃ´n = `â† | ï¼‹ áº¢nh | ðŸ“·`; giáº£ láº­p áº£nh tá»« `#pickCam` â†’ lÆ°á»›i 1 áº£nh, input Ä‘Æ°á»£c clear; thÃªm 2 áº£nh qua `#pick` â†’ lÆ°á»›i 3 áº£nh; khÃ´ng banner lá»—i; áº£nh chá»¥p header vá»«a Ä‘á»§ 420px (media query Äƒn).
-- [x] APK: thÃªm `android/src/com/hlovet/ontap/PhotoProvider.java` (ContentProvider tá»± viáº¿t, authority `com.hlovet.ontap.photo`, ghi vÃ o `cacheDir/photos`, `grantUriPermissions`); `MainActivity`: `REQ_CAPTURE=1002`, field `camUri`, nhÃ¡nh `params.isCaptureEnabled()` â†’ `ACTION_IMAGE_CAPTURE` + `EXTRA_OUTPUT` + grant flags, `onActivityResult` tráº£ `[camUri]` náº¿u OK vÃ  file > 0 byte, dá»n áº£nh táº¡m > 1 ngÃ y trong `onCreate`; manifest thÃªm `<provider>` + versionCode 4/1.3; `build.ps1` Ä‘á»•i javac sang glob toÃ n bá»™ `src/**/*.java` (trÆ°á»›c hardcode chá»‰ MainActivity).
-- [x] Build `apk/OnTap-v1.3.apk` **25,383 bytes** â€” verify v2+v3 OK, cÃ¹ng cert, badging versionCode 4/1.3, manifest cÃ³ provider `com.hlovet.ontap.photo` + `grantUriPermissions=true`, dex cÃ³ `android.media.action.IMAGE_CAPTURE` + `PhotoProvider`.
-- [x] Release **`apk-v1.3`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.3/OnTap-v1.3.apk â€” 200, táº£i vá» 25,383 bytes, hash trÃ¹ng.
-- [x] Commit + push (web v5 + android v1.3 + Note); Pages build xong; live Ä‘Ã£ cÃ³ `WEB_V = 'v5'`, `pickCam`, `sw.js` v5.
-- [ ] User test trÃªn OPPO Reno4: cÃ i Ä‘Ã¨ APK v1.3 â†’ má»Ÿ app (2 láº§n náº¿u cáº§n, tháº¥y "Web v5" á»Ÿ cuá»‘i trang chá»§) â†’ vÃ o mÃ´n â†’ **ðŸ“·** â†’ camera má»Ÿ â†’ chá»¥p â†’ áº£nh tá»± vÃ o mÃ´n. Náº¿u camera má»Ÿ mÃ  chá»¥p xong khÃ´ng cÃ³ áº£nh â†’ xin áº£nh chá»¥p mÃ n hÃ¬nh.
+- [x] Test web headless (`%TEMP%\pwa-test\cam-test.mjs`) — PASS: footer "Web v5"; `#camBtn` ẩn ở trang chủ, hiện trong môn; header môn = `← | ＋ Ảnh | 📷`; giả lập ảnh từ `#pickCam` → lưới 1 ảnh, input được clear; thêm 2 ảnh qua `#pick` → lưới 3 ảnh; không banner lỗi; ảnh chụp header vừa đủ 420px (media query ăn).
+- [x] APK: thêm `android/src/com/hlovet/ontap/PhotoProvider.java` (ContentProvider tự viết, authority `com.hlovet.ontap.photo`, ghi vào `cacheDir/photos`, `grantUriPermissions`); `MainActivity`: `REQ_CAPTURE=1002`, field `camUri`, nhánh `params.isCaptureEnabled()` → `ACTION_IMAGE_CAPTURE` + `EXTRA_OUTPUT` + grant flags, `onActivityResult` trả `[camUri]` nếu OK và file > 0 byte, dọn ảnh tạm > 1 ngày trong `onCreate`; manifest thêm `<provider>` + versionCode 4/1.3; `build.ps1` đổi javac sang glob toàn bộ `src/**/*.java` (trước hardcode chỉ MainActivity).
+- [x] Build `apk/OnTap-v1.3.apk` **25,383 bytes** — verify v2+v3 OK, cùng cert, badging versionCode 4/1.3, manifest có provider `com.hlovet.ontap.photo` + `grantUriPermissions=true`, dex có `android.media.action.IMAGE_CAPTURE` + `PhotoProvider`.
+- [x] Release **`apk-v1.3`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.4/OnTap-v1.4.apk — 200, tải về 25,383 bytes, hash trùng.
+- [x] Commit + push (web v5 + android v1.3 + Note); Pages build xong; live đã có `WEB_V = 'v5'`, `pickCam`, `sw.js` v5.
+- [ ] User test trên OPPO Reno4: cài đè APK v1.3 → mở app (2 lần nếu cần, thấy "Web v5" ở cuối trang chủ) → vào môn → **📷** → camera mở → chụp → ảnh tự vào môn. Nếu camera mở mà chụp xong không có ảnh → xin ảnh chụp màn hình.
 
-### HÆ°á»›ng dáº«n user (báº£n ngáº¯n)
-1. Táº£i **APK v1.3**: `https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.3/OnTap-v1.3.apk` â†’ cÃ i Ä‘Ã¨ (dá»¯ liá»‡u cÃ²n nguyÃªn).
-2. Má»Ÿ app khi cÃ³ máº¡ng â†’ cuá»‘i trang chá»§ tháº¥y **"Web v5"** lÃ  Ä‘Ã£ cÃ³ nÃºt ðŸ“·.
-3. VÃ o mÃ´n â†’ báº¥m **ðŸ“·** Ä‘á»ƒ chá»¥p bÃ i giáº£ng, hoáº·c **ï¼‹ áº¢nh** Ä‘á»ƒ chá»n nhiá»u áº£nh trong thÆ° viá»‡n.
+### Hướng dẫn user (bản ngắn)
+1. Tải **APK v1.3**: `https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.4/OnTap-v1.4.apk` → cài đè (dữ liệu còn nguyên).
+2. Mở app khi có mạng → cuối trang chủ thấy **"Web v5"** là đã có nút 📷.
+3. Vào môn → bấm **📷** để chụp bài giảng, hoặc **＋ Ảnh** để chọn nhiều ảnh trong thư viện.
 
-## ÄÃƒ XONG (2026-12-20): BUG "thÃªm mÃ´n má»›i Ä‘Æ°á»£c rá»“i nhÆ°ng thÃªm áº£nh váº«n khÃ´ng Ä‘Æ°á»£c" (OPPO Reno4, APK) â€” APK v1.2
-### NguyÃªn nhÃ¢n
-- Web v4 Ä‘Ã£ tá»›i mÃ¡y (dialog cháº¡y). NÃºt "ï¼‹ áº¢nh" gá»i `input[type=file].click()` â†’ **Android WebView khÃ´ng má»Ÿ trÃ¬nh chá»n file náº¿u khÃ´ng cÃ³ `WebChromeClient.onShowFileChooser`** (máº·c Ä‘á»‹nh khÃ´ng lÃ m gÃ¬ â†’ báº¥m khÃ´ng cÃ³ pháº£n á»©ng). CÃ¹ng há» vá»›i lá»—i prompt/confirm trÆ°á»›c Ä‘Ã³. Báº£n Chrome PWA khÃ´ng bá»‹.
-### CÃ¡ch sá»­a â€” chá»‰ sá»­a APK (web giá»¯ nguyÃªn, khÃ´ng cáº§n Ä‘á»•i sw)
-- `MainActivity.java`: thÃªm `WebChromeClient` override `onShowFileChooser`: lÆ°u `ValueCallback<Uri[]>`, má»Ÿ `Intent.ACTION_GET_CONTENT` + `CATEGORY_OPENABLE` + type `image/*` + `EXTRA_ALLOW_MULTIPLE=true` qua `Intent.createChooser(..., "Chá»n áº£nh")`, `startActivityForResult(..., 1001)`; tráº£ `true`. Náº¿u Ä‘ang cÃ³ callback cÅ© thÃ¬ tráº£ `null` cho cÃ¡i cÅ© trÆ°á»›c.
-- Override `onActivityResult`: requestCode 1001 â†’ láº¥y `clipData` (nhiá»u áº£nh) hoáº·c `data.getData()` (1 áº£nh) â†’ `fileCallback.onReceiveValue(uris)` â†’ set callback = null.
-- Manifest: versionCode 3, versionName 1.2. Build `OnTap-v1.2.apk`, verify, release `apk-v1.2`, kiá»ƒm link 200.
-- KhÃ´ng thÃªm chá»¥p áº£nh trá»±c tiáº¿p báº±ng camera (cáº§n FileProvider + quyá»n, phá»©c táº¡p) â€” ghi vÃ o "Sáº½ lÃ m"; nhiá»u mÃ¡y cho chá»n Camera trong trÃ¬nh chá»n áº£nh.
-### CÃ¡c bÆ°á»›c
-- [x] Cáº­p nháº­t Note.
-- [x] Sá»­a `MainActivity.java`: thÃªm `REQ_PICK_IMAGES = 1001`, field `ValueCallback<Uri[]> fileCallback`, `web.setWebChromeClient(new WebChromeClient() { onShowFileChooser(...) })` â†’ `ACTION_GET_CONTENT` + `CATEGORY_OPENABLE` + `image/*` + `EXTRA_ALLOW_MULTIPLE=true` + `Intent.createChooser(..., "Chá»n áº£nh")`; `onActivityResult` láº¥y `clipData` (nhiá»u áº£nh) hoáº·c `data.getData()` (1 áº£nh) â†’ `fileCallback.onReceiveValue(uris)`. Há»§y chá»n â†’ `uris = null` (khÃ´ng treo callback).
-- [x] Manifest: versionCode **3** / versionName **1.2**. Build `apk/OnTap-v1.2.apk` **25,384 bytes** â€” `apksigner verify -v` OK (v2+v3, cÃ¹ng cert `f906...3309`), badging Ä‘Ãºng `com.hlovet.ontap` 3/1.2; `classes.dex` cÃ³ `onShowFileChooser`, `android.intent.action.GET_CONTENT`, `AndroidSave`, `onActivityResult`.
-- [x] Release **`apk-v1.2`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.2/OnTap-v1.2.apk â€” kiá»ƒm 200, táº£i vá» 25,384 bytes, SHA-256 trÃ¹ng file local.
-- [x] Commit + push (`android/` + Note). Web KHÃ”NG Ä‘á»•i (váº«n v4), khÃ´ng cáº§n Ä‘á»£i Pages.
-- [ ] User test trÃªn OPPO Reno4: cÃ i Ä‘Ã¨ APK v1.2 (link trÃªn) â†’ má»Ÿ app â†’ vÃ o mÃ´n â†’ **ï¼‹ áº¢nh** â†’ trÃ¬nh chá»n áº£nh há»‡ thá»‘ng hiá»‡n ra â†’ chá»n nhiá»u áº£nh â†’ OK â†’ lÆ°á»›i áº£nh hiá»‡n. Náº¿u trÃ¬nh chá»n áº£nh má»Ÿ ra mÃ  chá»n xong khÃ´ng tháº¥y áº£nh â†’ xin áº£nh chá»¥p / thÃ´ng tin mÃ¡y.
+## ĐÃ XONG (2026-12-20): BUG "thêm môn mới được rồi nhưng thêm ảnh vẫn không được" (OPPO Reno4, APK) — APK v1.2
+### Nguyên nhân
+- Web v4 đã tới máy (dialog chạy). Nút "＋ Ảnh" gọi `input[type=file].click()` → **Android WebView không mở trình chọn file nếu không có `WebChromeClient.onShowFileChooser`** (mặc định không làm gì → bấm không có phản ứng). Cùng họ với lỗi prompt/confirm trước đó. Bản Chrome PWA không bị.
+### Cách sửa — chỉ sửa APK (web giữ nguyên, không cần đổi sw)
+- `MainActivity.java`: thêm `WebChromeClient` override `onShowFileChooser`: lưu `ValueCallback<Uri[]>`, mở `Intent.ACTION_GET_CONTENT` + `CATEGORY_OPENABLE` + type `image/*` + `EXTRA_ALLOW_MULTIPLE=true` qua `Intent.createChooser(..., "Chọn ảnh")`, `startActivityForResult(..., 1001)`; trả `true`. Nếu đang có callback cũ thì trả `null` cho cái cũ trước.
+- Override `onActivityResult`: requestCode 1001 → lấy `clipData` (nhiều ảnh) hoặc `data.getData()` (1 ảnh) → `fileCallback.onReceiveValue(uris)` → set callback = null.
+- Manifest: versionCode 3, versionName 1.2. Build `OnTap-v1.2.apk`, verify, release `apk-v1.2`, kiểm link 200.
+- Không thêm chụp ảnh trực tiếp bằng camera (cần FileProvider + quyền, phức tạp) — ghi vào "Sẽ làm"; nhiều máy cho chọn Camera trong trình chọn ảnh.
+### Các bước
+- [x] Cập nhật Note.
+- [x] Sửa `MainActivity.java`: thêm `REQ_PICK_IMAGES = 1001`, field `ValueCallback<Uri[]> fileCallback`, `web.setWebChromeClient(new WebChromeClient() { onShowFileChooser(...) })` → `ACTION_GET_CONTENT` + `CATEGORY_OPENABLE` + `image/*` + `EXTRA_ALLOW_MULTIPLE=true` + `Intent.createChooser(..., "Chọn ảnh")`; `onActivityResult` lấy `clipData` (nhiều ảnh) hoặc `data.getData()` (1 ảnh) → `fileCallback.onReceiveValue(uris)`. Hủy chọn → `uris = null` (không treo callback).
+- [x] Manifest: versionCode **3** / versionName **1.2**. Build `apk/OnTap-v1.2.apk` **25,384 bytes** — `apksigner verify -v` OK (v2+v3, cùng cert `f906...3309`), badging đúng `com.hlovet.ontap` 3/1.2; `classes.dex` có `onShowFileChooser`, `android.intent.action.GET_CONTENT`, `AndroidSave`, `onActivityResult`.
+- [x] Release **`apk-v1.2`**: https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.2/OnTap-v1.2.apk — kiểm 200, tải về 25,384 bytes, SHA-256 trùng file local.
+- [x] Commit + push (`android/` + Note). Web KHÔNG đổi (vẫn v4), không cần đợi Pages.
+- [ ] User test trên OPPO Reno4: cài đè APK v1.2 (link trên) → mở app → vào môn → **＋ Ảnh** → trình chọn ảnh hệ thống hiện ra → chọn nhiều ảnh → OK → lưới ảnh hiện. Nếu trình chọn ảnh mở ra mà chọn xong không thấy ảnh → xin ảnh chụp / thông tin máy.
 
-## ÄÃƒ XONG (2026-12-20): BUG "váº«n chÆ°a Ä‘Æ°á»£c" â€” web v4 network-first + phien ban + banner loi (user xÃ¡c nháº­n: thÃªm mÃ´n má»›i cháº¡y Ä‘Æ°á»£c rá»“i)
-### PhÃ¢n tÃ­ch
-- Web v3 Ä‘Ã£ live (kiá»ƒm báº±ng curl). MÃ¡y user váº«n cháº¡y code cÅ© (v2: cÃ²n `prompt()` â†’ WebView bá» qua). LÃ½ do nhiá»u kháº£ nÄƒng nháº¥t: **service worker cÅ© (v2) cache-first tráº£ `index.html` cÅ©**; thÃªm ná»¯a khi SW v3 cÃ i, `cache.addAll` fetch theo HTTP cache máº·c Ä‘á»‹nh â†’ GitHub Pages `max-age=600` â†’ cÃ³ thá»ƒ cache láº¡i Ä‘Ãºng báº£n HTML cÅ© vÃ o cache v3 â†’ káº¹t vÄ©nh viá»…n vÃ¬ sw.js khÃ´ng Ä‘á»•i ná»¯a. (Test desktop trÆ°á»›c Ä‘Ã³ dÃ¹ng profile má»›i nÃªn khÃ´ng gáº·p.)
-- WebView OPPO Reno4 (Android 10/11, WebView Chromium má»›i) cháº¯c cháº¯n há»— trá»£ `<dialog>`, khÃ´ng pháº£i lá»—i cÃº phÃ¡p JS (vÃ¬ váº«n tháº¥y nÃºt "ï¼‹ MÃ´n má»›i").
-### CÃ¡ch sá»­a (web v4 â€” KHÃ”NG cáº§n cÃ i láº¡i APK)
-- `sw.js` **v4**: chiáº¿n lÆ°á»£c **network-first cho request `mode === 'navigate'`** (online luÃ´n láº¥y HTML má»›i, offline fallback `caches.match('./index.html')`), cache-first cho file tÄ©nh; `install` dÃ¹ng `new Request(u, { cache: 'reload' })` Ä‘á»ƒ bá» qua HTTP cache; váº«n `skipWaiting` + `clients.claim` + xÃ³a cache cÅ©.
-- `index.html`: thÃªm háº±ng `WEB_V = 'v4'`; **footer trang chá»§** hiá»‡n `Web v4 Â· Táº£i báº£n má»›i` (link "Táº£i báº£n má»›i" = xÃ³a háº¿t cache + unregister SW + reload â†’ Ã©p láº¥y báº£n má»›i khi cÃ³ máº¡ng). ThÃªm **auto-reload 1 láº§n** khi SW má»›i chiáº¿m quyá»n (`controllerchange`, cháº·n báº±ng `sessionStorage`).
-- ThÃªm **banner lá»—i Ä‘á»** Ä‘áº§u trang: script nhá» trong `<head>` báº¯t `error` + `unhandledrejection` â†’ hiá»‡n `Lá»–I: ...` (#errbar) Ä‘á»ƒ user chá»¥p gá»­i náº¿u cÃ²n lá»—i.
-- HÆ°á»›ng dáº«n user: má»Ÿ app **cÃ³ máº¡ng** â†’ vuá»‘t táº¯t háº³n app â†’ má»Ÿ láº¡i (2 láº§n má»Ÿ) â†’ trang chá»§ pháº£i tháº¥y dÃ²ng **"Web v4"** á»Ÿ cuá»‘i; náº¿u tháº¥y thÃ¬ báº¥m ï¼‹ MÃ´n má»›i; náº¿u khÃ´ng tháº¥y hoáº·c cÃ³ banner Ä‘á» â†’ gá»­i áº£nh chá»¥p mÃ n hÃ¬nh.
-### CÃ¡c bÆ°á»›c
-- [x] Cáº­p nháº­t Note.
-- [x] Sá»­a sw.js **v4** (network-first cho navigate + `cache: 'reload'` khi install + fallback cache khi offline).
-- [x] Sá»­a index.html: `WEB_V = 'v4'`, `addFooter()` (footer trang chá»§ "Web v4 Â· Táº£i báº£n má»›i", link xÃ³a cache + unregister SW + reload), auto-reload 1 láº§n khi `controllerchange` (cháº·n báº±ng `sessionStorage.sw_reloaded`), banner lá»—i `#errbar` (script nhá» trong `<head>` báº¯t `error` + `unhandledrejection`), CSS `.ver`, `#errbar`.
-- [x] Test local headless (profile má»›i, `%TEMP%\pwa-test\v4-test.mjs`) â€” PASS:
-  - Footer "Web v4 Â· Táº£i báº£n má»›i"; tá»± reload 1 láº§n khi SW má»›i chiáº¿m quyá»n (`sw_reloaded=1`), khÃ´ng láº·p; khÃ´ng cÃ³ banner lá»—i.
-  - ï¼‹ MÃ´n má»›i â†’ dialog má»Ÿ â†’ nháº­p "Váº­t lÃ½ Ä‘áº¡i cÆ°Æ¡ng" â†’ LÆ°u â†’ táº¡o mÃ´n, vÃ o Ä‘Ãºng mÃ´n; back vá» home cÃ²n 1 mÃ´n.
-  - **Offline** (Network.emulateNetworkConditions offline) â†’ reload váº«n load Ä‘á»§ trang chá»§ + 1 mÃ´n + footer tá»« cache.
-  - Online láº¡i â†’ reload bÃ¬nh thÆ°á»ng; báº¥m "Táº£i báº£n má»›i" â†’ xÃ³a cache, unregister, reload, SW cÃ i láº¡i (cache 'v4'), dá»¯ liá»‡u cÃ²n nguyÃªn.
-- [x] Commit + push web v4, Ä‘á»£i Pages build, kiá»ƒm live (`Web v4`, `navigate`, `cache: 'reload'`).
-- [ ] User test trÃªn OPPO Reno4: má»Ÿ app CÃ“ Máº NG â†’ vuá»‘t táº¯t háº³n app â†’ má»Ÿ láº¡i â†’ cuá»‘i trang chá»§ pháº£i tháº¥y **"Web v4"**. Náº¿u khÃ´ng tháº¥y hoáº·c tháº¥y banner Ä‘á» â†’ xin áº£nh chá»¥p mÃ n hÃ¬nh.
+## ĐÃ XONG (2026-12-20): BUG "vẫn chưa được" — web v4 network-first + phien ban + banner loi (user xác nhận: thêm môn mới chạy được rồi)
+### Phân tích
+- Web v3 đã live (kiểm bằng curl). Máy user vẫn chạy code cũ (v2: còn `prompt()` → WebView bỏ qua). Lý do nhiều khả năng nhất: **service worker cũ (v2) cache-first trả `index.html` cũ**; thêm nữa khi SW v3 cài, `cache.addAll` fetch theo HTTP cache mặc định → GitHub Pages `max-age=600` → có thể cache lại đúng bản HTML cũ vào cache v3 → kẹt vĩnh viễn vì sw.js không đổi nữa. (Test desktop trước đó dùng profile mới nên không gặp.)
+- WebView OPPO Reno4 (Android 10/11, WebView Chromium mới) chắc chắn hỗ trợ `<dialog>`, không phải lỗi cú pháp JS (vì vẫn thấy nút "＋ Môn mới").
+### Cách sửa (web v4 — KHÔNG cần cài lại APK)
+- `sw.js` **v4**: chiến lược **network-first cho request `mode === 'navigate'`** (online luôn lấy HTML mới, offline fallback `caches.match('./index.html')`), cache-first cho file tĩnh; `install` dùng `new Request(u, { cache: 'reload' })` để bỏ qua HTTP cache; vẫn `skipWaiting` + `clients.claim` + xóa cache cũ.
+- `index.html`: thêm hằng `WEB_V = 'v4'`; **footer trang chủ** hiện `Web v4 · Tải bản mới` (link "Tải bản mới" = xóa hết cache + unregister SW + reload → ép lấy bản mới khi có mạng). Thêm **auto-reload 1 lần** khi SW mới chiếm quyền (`controllerchange`, chặn bằng `sessionStorage`).
+- Thêm **banner lỗi đỏ** đầu trang: script nhỏ trong `<head>` bắt `error` + `unhandledrejection` → hiện `LỖI: ...` (#errbar) để user chụp gửi nếu còn lỗi.
+- Hướng dẫn user: mở app **có mạng** → vuốt tắt hẳn app → mở lại (2 lần mở) → trang chủ phải thấy dòng **"Web v4"** ở cuối; nếu thấy thì bấm ＋ Môn mới; nếu không thấy hoặc có banner đỏ → gửi ảnh chụp màn hình.
+### Các bước
+- [x] Cập nhật Note.
+- [x] Sửa sw.js **v4** (network-first cho navigate + `cache: 'reload'` khi install + fallback cache khi offline).
+- [x] Sửa index.html: `WEB_V = 'v4'`, `addFooter()` (footer trang chủ "Web v4 · Tải bản mới", link xóa cache + unregister SW + reload), auto-reload 1 lần khi `controllerchange` (chặn bằng `sessionStorage.sw_reloaded`), banner lỗi `#errbar` (script nhỏ trong `<head>` bắt `error` + `unhandledrejection`), CSS `.ver`, `#errbar`.
+- [x] Test local headless (profile mới, `%TEMP%\pwa-test\v4-test.mjs`) — PASS:
+  - Footer "Web v4 · Tải bản mới"; tự reload 1 lần khi SW mới chiếm quyền (`sw_reloaded=1`), không lặp; không có banner lỗi.
+  - ＋ Môn mới → dialog mở → nhập "Vật lý đại cương" → Lưu → tạo môn, vào đúng môn; back về home còn 1 môn.
+  - **Offline** (Network.emulateNetworkConditions offline) → reload vẫn load đủ trang chủ + 1 môn + footer từ cache.
+  - Online lại → reload bình thường; bấm "Tải bản mới" → xóa cache, unregister, reload, SW cài lại (cache 'v4'), dữ liệu còn nguyên.
+- [x] Commit + push web v4, đợi Pages build, kiểm live (`Web v4`, `navigate`, `cache: 'reload'`).
+- [ ] User test trên OPPO Reno4: mở app CÓ MẠNG → vuốt tắt hẳn app → mở lại → cuối trang chủ phải thấy **"Web v4"**. Nếu không thấy hoặc thấy banner đỏ → xin ảnh chụp màn hình.
 
-## ÄÃƒ XONG (2026-12-20): BUG "áº¥n MÃ´n má»›i nÃ³ khÃ´ng cháº¡y Ä‘Æ°á»£c" (v3 â€” nhÆ°ng mÃ¡y user chÆ°a nháº­n Ä‘Æ°á»£c, xem má»¥c trÃªn)
-### NguyÃªn nhÃ¢n (Ä‘Ã£ xÃ¡c Ä‘á»‹nh)
-- Trong APK (Android WebView), `window.prompt()` / `confirm()` / `alert()` **khÃ´ng hoáº¡t Ä‘á»™ng** náº¿u khÃ´ng gáº¯n `WebChromeClient` override `onJsPrompt/onJsConfirm/onJsAlert` â†’ `prompt()` tráº£ `null` ngay láº­p tá»©c â†’ báº¥m "ï¼‹ MÃ´n má»›i" khÃ´ng cÃ³ gÃ¬ xáº£y ra. `confirm()` tráº£ `false` â†’ nÃºt xÃ³a mÃ´n / xÃ³a áº£nh cÅ©ng khÃ´ng cháº¡y. (Báº£n Chrome PWA thÃ¬ khÃ´ng bá»‹ vÃ¬ Chrome cÃ³ dialog riÃªng.)
-### CÃ¡ch sá»­a (web-only, khÃ´ng cáº§n build láº¡i APK)
-- Bá» háº³n `prompt/confirm/alert`, thay báº±ng **dialog trong trang** `<dialog id="dlg">` + 2 hÃ m `askText(title, value)` (nháº­p tÃªn) vÃ  `askConfirm(title, msg, okLabel)` (xÃ¡c nháº­n xÃ³a) tráº£ Promise, cÃ³ nÃºt Há»§y/OK, Enter Ä‘á»ƒ OK, Esc = há»§y.
-- Thay 4 chá»—: thÃªm mÃ´n, Ä‘á»•i tÃªn mÃ´n, xÃ³a mÃ´n, xÃ³a áº£nh. `alert` lá»—i PDF â†’ `hint()` (toast).
-- TÄƒng `V` trong `sw.js` v2 â†’ **v3**. APK v1.0/v1.1 load URL live nÃªn tá»± nháº­n web má»›i (má»Ÿ app 2 láº§n cho SW cáº­p nháº­t); khÃ´ng cáº§n build APK má»›i.
-### CÃ¡c bÆ°á»›c
-- [x] Cáº­p nháº­t Note.
-- [x] Sá»­a `index.html`: CSS `#dlg` + `::backdrop`, HTML `<dialog id="dlg">` (form method=dialog; nÃºt Há»§y `type=button` gá»i `dlg.close('cancel')`, nÃºt LÆ°u `type=submit value="ok"`; input `enterkeyhint="done"`), JS `askText(title, value)` / `askConfirm(title, msg, okLabel)` tráº£ Promise (chá»‰ cháº¥p nháº­n khi `dlg.returnValue === 'ok'`, Esc â†’ '' â†’ coi nhÆ° há»§y), thay 4 chá»—: thÃªm mÃ´n, Ä‘á»•i tÃªn mÃ´n, xÃ³a mÃ´n, xÃ³a áº£nh; `alert` lá»—i PDF â†’ `hint()`. `grep \b(prompt|confirm|alert)\(` = 0 káº¿t quáº£.
-- [x] `sw.js`: `V` â†’ **'v3'**.
-- [x] Test local Chrome headless (script `%TEMP%\pwa-test\dlg-test.mjs`, profile má»›i) â€” PASS háº¿t:
-  - Báº¥m ï¼‹ MÃ´n má»›i â†’ dialog má»Ÿ, title "TÃªn mÃ´n má»›i", input hiá»‡n; báº¥m Há»§y â†’ dialog Ä‘Ã³ng, 0 mÃ´n.
-  - Nháº­p "Giáº£i tÃ­ch 2" â†’ LÆ°u â†’ vÃ o mÃ´n, header "Giáº£i tÃ­ch 2", dialog Ä‘Ã³ng. (TÃªn cÃ³ dáº¥u OK.)
-  - TÃªn toÃ n khoáº£ng tráº¯ng â†’ khÃ´ng táº¡o mÃ´n.
-  - âœï¸ Ä‘á»•i tÃªn â†’ dialog "Äá»•i tÃªn mÃ´n", input Ä‘iá»n sáºµn tÃªn cÅ© â†’ sá»­a "Giáº£i tÃ­ch 3" â†’ LÆ°u â†’ tÃªn Ä‘á»•i.
-  - XÃ³a áº£nh: viewer â†’ XÃ³a áº£nh â†’ dialog "XÃ³a áº£nh?" (input áº©n) â†’ Há»§y â†’ áº£nh cÃ²n; OK â†’ áº£nh bá»‹ xÃ³a, viewer Ä‘Ã³ng, mÃ´n rá»—ng.
-  - XÃ³a mÃ´n: dialog "XÃ³a mÃ´n?" msg cÃ³ tÃªn mÃ´n + sá»‘ áº£nh â†’ OK â†’ vá» trang chá»§ rá»—ng.
-  - áº¢nh chá»¥p dialog: bá»‘ cá»¥c gá»n (tiÃªu Ä‘á», Ã´ nháº­p, Há»§y / LÆ°u).
-- [x] Commit + push web v3 (`ba17b70`, khÃ´ng Ä‘á»•i APK: APK tá»± nháº­n web má»›i). Äá»£i Pages build (~2-3 phÃºt, cÃ³ lÃºc lÃ¢u hÆ¡n) rá»“i kiá»ƒm live: `askConfirm` cÃ³, khÃ´ng cÃ²n `prompt(`, `sw.js` V='v3' â†’ **Ä‘Ã£ live**. Ghi chÃº: náº¿u Pages káº¹t "building" lÃ¢u, gá»i `gh api -X POST repos/hlovet2910-droid/on-tap-anh/pages/builds` Ä‘á»ƒ rebuild.
-- LÆ°u Ã½ cho user: trÃªn APK, sau khi web v3 lÃªn Pages cáº§n **má»Ÿ app khi cÃ³ máº¡ng 2 láº§n** (láº§n 1 táº£i SW v3, láº§n 2 dÃ¹ng index.html má»›i) hoáº·c vuá»‘t táº¯t app rá»“i má»Ÿ láº¡i.
+## ĐÃ XONG (2026-12-20): BUG "ấn Môn mới nó không chạy được" (v3 — nhưng máy user chưa nhận được, xem mục trên)
+### Nguyên nhân (đã xác định)
+- Trong APK (Android WebView), `window.prompt()` / `confirm()` / `alert()` **không hoạt động** nếu không gắn `WebChromeClient` override `onJsPrompt/onJsConfirm/onJsAlert` → `prompt()` trả `null` ngay lập tức → bấm "＋ Môn mới" không có gì xảy ra. `confirm()` trả `false` → nút xóa môn / xóa ảnh cũng không chạy. (Bản Chrome PWA thì không bị vì Chrome có dialog riêng.)
+### Cách sửa (web-only, không cần build lại APK)
+- Bỏ hẳn `prompt/confirm/alert`, thay bằng **dialog trong trang** `<dialog id="dlg">` + 2 hàm `askText(title, value)` (nhập tên) và `askConfirm(title, msg, okLabel)` (xác nhận xóa) trả Promise, có nút Hủy/OK, Enter để OK, Esc = hủy.
+- Thay 4 chỗ: thêm môn, đổi tên môn, xóa môn, xóa ảnh. `alert` lỗi PDF → `hint()` (toast).
+- Tăng `V` trong `sw.js` v2 → **v3**. APK v1.0/v1.1 load URL live nên tự nhận web mới (mở app 2 lần cho SW cập nhật); không cần build APK mới.
+### Các bước
+- [x] Cập nhật Note.
+- [x] Sửa `index.html`: CSS `#dlg` + `::backdrop`, HTML `<dialog id="dlg">` (form method=dialog; nút Hủy `type=button` gọi `dlg.close('cancel')`, nút Lưu `type=submit value="ok"`; input `enterkeyhint="done"`), JS `askText(title, value)` / `askConfirm(title, msg, okLabel)` trả Promise (chỉ chấp nhận khi `dlg.returnValue === 'ok'`, Esc → '' → coi như hủy), thay 4 chỗ: thêm môn, đổi tên môn, xóa môn, xóa ảnh; `alert` lỗi PDF → `hint()`. `grep \b(prompt|confirm|alert)\(` = 0 kết quả.
+- [x] `sw.js`: `V` → **'v3'**.
+- [x] Test local Chrome headless (script `%TEMP%\pwa-test\dlg-test.mjs`, profile mới) — PASS hết:
+  - Bấm ＋ Môn mới → dialog mở, title "Tên môn mới", input hiện; bấm Hủy → dialog đóng, 0 môn.
+  - Nhập "Giải tích 2" → Lưu → vào môn, header "Giải tích 2", dialog đóng. (Tên có dấu OK.)
+  - Tên toàn khoảng trắng → không tạo môn.
+  - ✏️ đổi tên → dialog "Đổi tên môn", input điền sẵn tên cũ → sửa "Giải tích 3" → Lưu → tên đổi.
+  - Xóa ảnh: viewer → Xóa ảnh → dialog "Xóa ảnh?" (input ẩn) → Hủy → ảnh còn; OK → ảnh bị xóa, viewer đóng, môn rỗng.
+  - Xóa môn: dialog "Xóa môn?" msg có tên môn + số ảnh → OK → về trang chủ rỗng.
+  - Ảnh chụp dialog: bố cục gọn (tiêu đề, ô nhập, Hủy / Lưu).
+- [x] Commit + push web v3 (`ba17b70`, không đổi APK: APK tự nhận web mới). Đợi Pages build (~2-3 phút, có lúc lâu hơn) rồi kiểm live: `askConfirm` có, không còn `prompt(`, `sw.js` V='v3' → **đã live**. Ghi chú: nếu Pages kẹt "building" lâu, gọi `gh api -X POST repos/hlovet2910-droid/on-tap-anh/pages/builds` để rebuild.
+- Lưu ý cho user: trên APK, sau khi web v3 lên Pages cần **mở app khi có mạng 2 lần** (lần 1 tải SW v3, lần 2 dùng index.html mới) hoặc vuốt tắt app rồi mở lại.
 
-## ÄÃƒ XONG (2026-12-20): xuáº¥t toÃ n bá»™ áº£nh 1 mÃ´n thÃ nh 1 file PDF Ä‘á»ƒ Ä‘Æ°a AI Ä‘á»c 1 láº§n
-User: "cÃ³ tÃ­nh nÄƒng táº£i 1 láº§n toÃ n bá»™ áº£nh thÃ nh 1 file Ä‘á»ƒ AI Ä‘á»c toÃ n bá»™ 1 láº§n chÆ°a" â†’ ÄÃƒ CÃ“ (v1.1).
-### Thiáº¿t káº¿ chá»‘t
-- Xuáº¥t **1 file PDF nhiá»u trang** (AI chat nÃ o cÅ©ng Ä‘á»c Ä‘Æ°á»£c 1 file PDF: ChatGPT, Gemini, Claude), thay vÃ¬ ZIP (nhiá»u AI khÃ´ng Ä‘á»c Ä‘Æ°á»£c ZIP).
-- NÃºt **"â¤“ PDF"** trong header mÃ n hÃ¬nh mÃ´n (chá»‰ hiá»‡n khi mÃ´n cÃ³ áº£nh).
-- Má»—i áº£nh = 1 trang PDF, **xáº¿p theo thá»© tá»± cÅ© â†’ má»›i** (Ä‘Ãºng thá»© tá»± bÃ i giáº£ng). áº¢nh scale tá»‘i Ä‘a rá»™ng 1600px, JPEG quality 0.9 (Ä‘á»§ nÃ©t cho AI Ä‘á»c chá»¯, file gá»n).
-- áº¢nh nÃ o cÃ³ **ghi chÃº** â†’ váº½ thÃªm pháº§n ghi chÃº (chá»¯ Ä‘en ná»n tráº¯ng, font sans-serif, tá»± xuá»‘ng dÃ²ng, 26px) ná»‘i bÃªn dÆ°á»›i áº£nh **trong cÃ¹ng trang JPEG** (khá»i pháº£i nhÃºng font Unicode vÃ o PDF).
-- Tá»± viáº¿t PDF writer báº±ng JS thuáº§n (khÃ´ng thÆ° viá»‡n): PDF 1.4, má»—i trang 3 object (Page, Contents, Image DCTDecode), xref table chuáº©n, `/Filter /DCTDecode`.
-- Xuáº¥t xong hiá»‡n thanh dÆ°á»›i cÃ¹ng: **"LÆ°u vá» mÃ¡y"** + **"Chia sáº»"** (náº¿u mÃ¡y há»— trá»£ Web Share) + âœ•. 
+## ĐÃ XONG (2026-12-20): xuất toàn bộ ảnh 1 môn thành 1 file PDF để đưa AI đọc 1 lần
+User: "có tính năng tải 1 lần toàn bộ ảnh thành 1 file để AI đọc toàn bộ 1 lần chưa" → ĐÃ CÓ (v1.1).
+### Thiết kế chốt
+- Xuất **1 file PDF nhiều trang** (AI chat nào cũng đọc được 1 file PDF: ChatGPT, Gemini, Claude), thay vì ZIP (nhiều AI không đọc được ZIP).
+- Nút **"⤓ PDF"** trong header màn hình môn (chỉ hiện khi môn có ảnh).
+- Mỗi ảnh = 1 trang PDF, **xếp theo thứ tự cũ → mới** (đúng thứ tự bài giảng). Ảnh scale tối đa rộng 1600px, JPEG quality 0.9 (đủ nét cho AI đọc chữ, file gọn).
+- Ảnh nào có **ghi chú** → vẽ thêm phần ghi chú (chữ đen nền trắng, font sans-serif, tự xuống dòng, 26px) nối bên dưới ảnh **trong cùng trang JPEG** (khỏi phải nhúng font Unicode vào PDF).
+- Tự viết PDF writer bằng JS thuần (không thư viện): PDF 1.4, mỗi trang 3 object (Page, Contents, Image DCTDecode), xref table chuẩn, `/Filter /DCTDecode`.
+- Xuất xong hiện thanh dưới cùng: **"Lưu về máy"** + **"Chia sẻ"** (nếu máy hỗ trợ Web Share) + ✕. 
   - Web/Chrome: `a.download` blob.
-  - APK (WebView): `a.download` blob KHÃ”NG cháº¡y â†’ thÃªm **JS bridge `AndroidSave`** trong `MainActivity.java`: `begin(name)` má»Ÿ MediaStore Downloads (API 29+; API 24-28 ghi vÃ o `Android/data/com.hlovet.ontap/files/Download/`), `write(base64)` ghi chunk 192KB, `end()` Ä‘Ã³ng vÃ  tráº£ Ä‘Æ°á»ng dáº«n.
-- TÃªn file: `OnTap-<tÃªn mÃ´n Ä‘Ã£ bá» dáº¥u/kÃ½ tá»± láº¡>-<yyyyMMdd>-<N>anh.pdf`.
-- File tÃªn cÃ³ dáº¥u tiáº¿ng Viá»‡t cho AI Ä‘á»c váº«n Ä‘Æ°á»£c nhÆ°ng bá» dáº¥u cho cháº¯c.
+  - APK (WebView): `a.download` blob KHÔNG chạy → thêm **JS bridge `AndroidSave`** trong `MainActivity.java`: `begin(name)` mở MediaStore Downloads (API 29+; API 24-28 ghi vào `Android/data/com.hlovet.ontap/files/Download/`), `write(base64)` ghi chunk 192KB, `end()` đóng và trả đường dẫn.
+- Tên file: `OnTap-<tên môn đã bỏ dấu/ký tự lạ>-<yyyyMMdd>-<N>anh.pdf`.
+- File tên có dấu tiếng Việt cho AI đọc vẫn được nhưng bỏ dấu cho chắc.
 
-### CÃ¡c bÆ°á»›c (Táº¤T Cáº¢ XONG)
-- [x] Cáº­p nháº­t Note.
-- [x] Sá»­a `index.html`: nÃºt `â¤“ PDF` trong header (id `expPdf`, chá»‰ hiá»‡n khi mÃ´n cÃ³ áº£nh), `wrapLines`, `imgToJpeg`, `buildPdf`, `pdfName`, `exportPdf` (gÃ¡n `$('#expPdf').onclick`), thanh `#pdfbar` (LÆ°u vá» mÃ¡y / Chia sáº» / âœ•), gá»i bridge `AndroidSave.begin/write/end` (chunk base64 192KB) náº¿u cÃ³, khÃ´ng cÃ³ thÃ¬ `a.download` blob. CSS `#pdfbar` cá»‘ Ä‘á»‹nh dÆ°á»›i cÃ¹ng. áº¨n `#expPdf`/`#pdfbar` khi vá» trang chá»§ hoáº·c Ä‘á»•i mÃ´n.
-- [x] `sw.js`: `V` 'v1' â†’ **'v2'** (Ä‘iá»‡n thoáº¡i nháº­n báº£n web má»›i).
-- [x] `MainActivity.java`: thÃªm `web.addJavascriptInterface(new Bridge(), "AndroidSave")`; `Bridge` cÃ³ `begin(name)` (API 29+: MediaStore Downloads/RELATIVE_PATH Downloads; API 24-28: `getExternalFilesDir(DIRECTORY_DOWNLOADS)`), `write(base64)`, `end()` tráº£ Ä‘Æ°á»ng dáº«n; tÃªn file Ä‘Æ°á»£c lá»c `[^A-Za-z0-9._-]` â†’ `_`. Manifest: versionCode 2, versionName 1.1.
-- [x] Test local báº±ng Chrome headless má»›i (script `%TEMP%\pwa-test\pdf-test.mjs` + `checkpdf.py`, profile táº¡m má»›i, `Browser.setDownloadBehavior` vÃ o `%TEMP%\pwa-test\dl`):
-  - ChÆ°a cÃ³ áº£nh: nÃºt PDF áº©n. Up 3 áº£nh: nÃºt PDF hiá»‡n.
-  - Ghi chÃº cho `bai-2`, `bai-3` â†’ báº¥m `â¤“ PDF` â†’ thanh "PDF xong: 3 áº£nh Â· 0.1 MB", busy áº©n.
-  - Báº¥m "LÆ°u vá» mÃ¡y" â†’ táº£i vá» `OnTap-Giai-tich-2-20261220-3anh.pdf` (133,790 bytes; tÃªn mÃ´n cÃ³ dáº¥u â†’ bá» dáº¥u thÃ nh `Giai-tich-2`).
-  - Kiá»ƒm PDF báº±ng Python thuáº§n + pypdf: header `%PDF-1.4`, cÃ³ `%%EOF`, `startxref` trá» Ä‘Ãºng `xref`, **12 object, 0 offset sai**, **3 trang / 3 áº£nh DCTDecode**, Ä‘á»™ dÃ i stream khá»›p, JPEG káº¿t thÃºc `FFD9`, MediaBox trang khÃ´ng ghi chÃº 595.28Ã—793.71, trang cÃ³ ghi chÃº cao hÆ¡n (845.3). pypdf Ä‘á»c Ä‘Æ°á»£c 3 trang.
-  - TrÃ­ch JPEG tá»«ng trang ra xem báº±ng máº¯t: trang 2 lÃ  áº£nh `bai-2` + dÃ²ng ghi chÃº "Bai 2: gioi han va lien tuc" váº½ Ä‘Ãºng dÆ°á»›i áº£nh, ná»n tráº¯ng chá»¯ Ä‘en. Thá»© tá»± trang Ä‘Ãºng cÅ© â†’ má»›i (bai-1, bai-2, bai-3). áº¢nh mÃ n hÃ¬nh thanh pdfbar á»•n.
-- [x] Build láº¡i APK: `OnTap-v1.1.apk` **25,386 bytes** (versionCode 2 / versionName 1.1, cÃ¹ng cert SHA-256 `f906...3309`), `apksigner verify -v` OK (v2+v3), `aapt2 dump badging` Ä‘Ãºng; `classes.dex` cÃ³ chuá»—i `AndroidSave`. ÄÃ£ táº¡o release **`apk-v1.1`** (link tráº£ 200).
+### Các bước (TẤT CẢ XONG)
+- [x] Cập nhật Note.
+- [x] Sửa `index.html`: nút `⤓ PDF` trong header (id `expPdf`, chỉ hiện khi môn có ảnh), `wrapLines`, `imgToJpeg`, `buildPdf`, `pdfName`, `exportPdf` (gán `$('#expPdf').onclick`), thanh `#pdfbar` (Lưu về máy / Chia sẻ / ✕), gọi bridge `AndroidSave.begin/write/end` (chunk base64 192KB) nếu có, không có thì `a.download` blob. CSS `#pdfbar` cố định dưới cùng. Ẩn `#expPdf`/`#pdfbar` khi về trang chủ hoặc đổi môn.
+- [x] `sw.js`: `V` 'v1' → **'v2'** (điện thoại nhận bản web mới).
+- [x] `MainActivity.java`: thêm `web.addJavascriptInterface(new Bridge(), "AndroidSave")`; `Bridge` có `begin(name)` (API 29+: MediaStore Downloads/RELATIVE_PATH Downloads; API 24-28: `getExternalFilesDir(DIRECTORY_DOWNLOADS)`), `write(base64)`, `end()` trả đường dẫn; tên file được lọc `[^A-Za-z0-9._-]` → `_`. Manifest: versionCode 2, versionName 1.1.
+- [x] Test local bằng Chrome headless mới (script `%TEMP%\pwa-test\pdf-test.mjs` + `checkpdf.py`, profile tạm mới, `Browser.setDownloadBehavior` vào `%TEMP%\pwa-test\dl`):
+  - Chưa có ảnh: nút PDF ẩn. Up 3 ảnh: nút PDF hiện.
+  - Ghi chú cho `bai-2`, `bai-3` → bấm `⤓ PDF` → thanh "PDF xong: 3 ảnh · 0.1 MB", busy ẩn.
+  - Bấm "Lưu về máy" → tải về `OnTap-Giai-tich-2-20261220-3anh.pdf` (133,790 bytes; tên môn có dấu → bỏ dấu thành `Giai-tich-2`).
+  - Kiểm PDF bằng Python thuần + pypdf: header `%PDF-1.4`, có `%%EOF`, `startxref` trỏ đúng `xref`, **12 object, 0 offset sai**, **3 trang / 3 ảnh DCTDecode**, độ dài stream khớp, JPEG kết thúc `FFD9`, MediaBox trang không ghi chú 595.28×793.71, trang có ghi chú cao hơn (845.3). pypdf đọc được 3 trang.
+  - Trích JPEG từng trang ra xem bằng mắt: trang 2 là ảnh `bai-2` + dòng ghi chú "Bai 2: gioi han va lien tuc" vẽ đúng dưới ảnh, nền trắng chữ đen. Thứ tự trang đúng cũ → mới (bai-1, bai-2, bai-3). Ảnh màn hình thanh pdfbar ổn.
+- [x] Build lại APK: `OnTap-v1.1.apk` **25,386 bytes** (versionCode 2 / versionName 1.1, cùng cert SHA-256 `f906...3309`), `apksigner verify -v` OK (v2+v3), `aapt2 dump badging` đúng; `classes.dex` có chuỗi `AndroidSave`. Đã tạo release **`apk-v1.1`** (link trả 200).
 - [x] Commit + push web v2 + android v1.1 + Note.md.
 
-### CÃ¡ch dÃ¹ng tÃ­nh nÄƒng xuáº¥t PDF (cho user)
-1. Má»Ÿ app (APK v1.1 hoáº·c báº£n web Ã­t nháº¥t v2) â†’ vÃ o mÃ´n â†’ báº¥m **`â¤“ PDF`**.
-2. Äá»£i "Äang táº¡o PDF i/Nâ€¦" â†’ hiá»‡n thanh **"PDF xong: N áº£nh Â· x MB"**.
-3. Báº¥m **LÆ°u vá» mÃ¡y** â†’ APK lÆ°u vÃ o `Downloads/OnTap-<mon>-<ngÃ y>-<N>anh.pdf`; trÃªn Chrome thÃ¬ táº£i vá» thÆ° má»¥c Downloads. (á»ž Chrome Android cÃ²n cÃ³ nÃºt **Chia sáº»** Ä‘á»ƒ gá»­i tháº³ng file cho app AI.)
-4. Má»Ÿ app AI (ChatGPT / Gemini) â†’ Ä‘Ã­nh kÃ¨m file PDF vá»«a lÆ°u â†’ yÃªu cáº§u "tÃ³m táº¯t ná»™i dung Ã´n thi tá»« cÃ¡c áº£nh bÃ i giáº£ng nÃ y".
-- Ghi chÃº tá»«ng áº£nh Ä‘Ã£ gÃµ trong app sáº½ Ä‘Æ°á»£c in kÃ¨m ngay dÆ°á»›i áº£nh tÆ°Æ¡ng á»©ng trong PDF.
-- áº¢nh trong PDF: rá»™ng tá»‘i Ä‘a 1600px, JPEG q0.9 (Æ°á»›t ~40-60KB/trang áº£nh chá»¥p slide; áº£nh chá»¥p Ä‘iá»‡n thoáº¡i lá»›n hÆ¡n nhiá»u, Æ°á»›c 200-500KB/trang) â†’ 50 áº£nh ~ 10-25MB.
-- Giá»›i háº¡n: áº£nh ráº¥t dÃ i (screenshot dÃ i) sáº½ thÃ nh trang PDF ráº¥t dÃ i; chÆ°a cÃ³ tÃ¹y chá»n chia nhá» PDF theo sá»‘ trang; WebView APK khÃ´ng cÃ³ nÃºt Chia sáº» (tá»± áº©n) â€” pháº£i LÆ°u vá» mÃ¡y rá»“i Ä‘Ã­nh kÃ¨m tay.
+### Cách dùng tính năng xuất PDF (cho user)
+1. Mở app (APK v1.1 hoặc bản web ít nhất v2) → vào môn → bấm **`⤓ PDF`**.
+2. Đợi "Đang tạo PDF i/N…" → hiện thanh **"PDF xong: N ảnh · x MB"**.
+3. Bấm **Lưu về máy** → APK lưu vào `Downloads/OnTap-<mon>-<ngày>-<N>anh.pdf`; trên Chrome thì tải về thư mục Downloads. (Ở Chrome Android còn có nút **Chia sẻ** để gửi thẳng file cho app AI.)
+4. Mở app AI (ChatGPT / Gemini) → đính kèm file PDF vừa lưu → yêu cầu "tóm tắt nội dung ôn thi từ các ảnh bài giảng này".
+- Ghi chú từng ảnh đã gõ trong app sẽ được in kèm ngay dưới ảnh tương ứng trong PDF.
+- Ảnh trong PDF: rộng tối đa 1600px, JPEG q0.9 (ướt ~40-60KB/trang ảnh chụp slide; ảnh chụp điện thoại lớn hơn nhiều, ước 200-500KB/trang) → 50 ảnh ~ 10-25MB.
+- Giới hạn: ảnh rất dài (screenshot dài) sẽ thành trang PDF rất dài; chưa có tùy chọn chia nhỏ PDF theo số trang; WebView APK không có nút Chia sẻ (tự ẩn) — phải Lưu về máy rồi đính kèm tay.
 
-## ÄÃƒ XONG (2026-12-20): Ä‘Ã³ng gÃ³i thÃªm file APK, bÃªn trong váº«n lÃ  web â€” tag `apk-v1.0`
-User há»i: "cÃ³ cÃ¡ch nÃ o trá»±c tiáº¿p táº£i file apk nhÆ°ng bÃªn trong váº«n lÃ  web khÃ´ng" â†’ CÃ“: bá»c web báº±ng **Android WebView** (1 Activity, load tháº³ng URL GitHub Pages).
+## ĐÃ XONG (2026-12-20): đóng gói thêm file APK, bên trong vẫn là web — tag `apk-v1.0`
+User hỏi: "có cách nào trực tiếp tải file apk nhưng bên trong vẫn là web không" → CÓ: bọc web bằng **Android WebView** (1 Activity, load thẳng URL GitHub Pages).
 
-### PhÆ°Æ¡ng Ã¡n chá»‘t
-- APK = 1 `MainActivity` Java má»Ÿ WebView load `https://hlovet2910-droid.github.io/on-tap-anh/` (JS + DOM storage + database báº­t). Web Æ°u tiÃªn lÃ  URL live â†’ sá»­a web trÃªn GitHub lÃ  app tá»± cáº­p nháº­t, khÃ´ng cáº§n build láº¡i APK. Offline nhá» service worker cÃ³ sáºµn. NÃºt Back Android: `webView.canGoBack()` â†’ `goBack()`, háº¿t thÃ¬ thoÃ¡t.
-- **KhÃ´ng dÃ¹ng Gradle** (náº·ng, cáº§n táº£i nhiá»u). Build raw báº±ng SDK tools: `aapt2` (compile/link res + manifest + android.jar) â†’ `javac` â†’ `d8` â†’ Ä‘Ã³ng gÃ³i classes.dex â†’ `zipalign` â†’ `apksigner`.
-- KÃ½ APK báº±ng **keystore riÃªng** (khÃ´ng pháº£i debug key) Ä‘á»ƒ sau nÃ y cÃ i Ä‘Ã¨ báº£n má»›i giá»¯ nguyÃªn dá»¯ liá»‡u. Keystore + máº­t kháº©u Ä‘á»ƒ **ngoÃ i repo** (repo public!): `C:\Users\ASUS\android-keys\` (file `ontap.keystore` + `password.txt`).
-- MÃ´i trÆ°á»ng: JDK 21 cÃ³ sáºµn (`JAVA_HOME`). ChÆ°a cÃ³ Android SDK â†’ táº£i cmdline-tools vÃ o `C:\Users\ASUS\AppData\Local\Android\Sdk`, cÃ i `platforms;android-35` + `build-tools;35.0.0`. KhÃ´ng cÃ³ Android Studio/emulator â†’ khÃ´ng test cháº¡y tháº­t trÃªn mÃ¡y áº£o Ä‘Æ°á»£c, chá»‰ kiá»ƒm báº±ng `aapt2 dump badging` + `apksigner verify` + xem cáº¥u trÃºc zip.
-- Ko dÃ¹ng GitHub Actions vÃ¬ token `gh` thiáº¿u scope `workflow`.
-- **Dá»¯ liá»‡u**: WebView cÃ³ kho IndexedDB RIÃŠNG, tÃ¡ch khá»i Chrome (báº£n PWA cÃ i tá»« Chrome khÃ´ng tháº¥y áº£nh cá»§a APK vÃ  ngÆ°á»£c láº¡i). CÃ i Ä‘Ã¨ báº£n APK má»›i (cÃ¹ng keystore) giá»¯ dá»¯ liá»‡u; gá»¡ app lÃ  máº¥t. NÃªn chá»n 1 trong 2 (khuyÃªn dÃ¹ng APK) Ä‘á»ƒ up áº£nh.
-- Háº¡n cháº¿ WebView: `navigator.share` khÃ´ng cÃ³ (nÃºt Chia sáº» tá»± áº©n), nÃºt "Táº£i xuá»‘ng" (blob `a.download`) khÃ´ng cháº¡y náº¿u khÃ´ng thÃªm DownloadListener â†’ Ä‘á»ƒ sau, ghi nháº­n.
-- PhÃ¡t hÃ nh: Ä‘Æ°a APK lÃªn GitHub **Release** cá»§a repo `on-tap-anh` (tag `v1-apk`) Ä‘á»ƒ cÃ³ link táº£i trá»±c tiáº¿p; Ä‘á»“ng thá»i giá»¯ file trong thÆ° má»¥c dá»± Ã¡n (vd `apk/OnTap-v1.apk`, gitignore hay khÃ´ng tÃ¹y dung lÆ°á»£ng â€” APK nhá» thÃ¬ Ä‘á»ƒ luÃ´n cÅ©ng Ä‘Æ°á»£c; náº¿u commit APK thÃ¬ má»—i láº§n build láº¡i pháº£i tÄƒng version).
+### Phương án chốt
+- APK = 1 `MainActivity` Java mở WebView load `https://hlovet2910-droid.github.io/on-tap-anh/` (JS + DOM storage + database bật). Web ưu tiên là URL live → sửa web trên GitHub là app tự cập nhật, không cần build lại APK. Offline nhờ service worker có sẵn. Nút Back Android: `webView.canGoBack()` → `goBack()`, hết thì thoát.
+- **Không dùng Gradle** (nặng, cần tải nhiều). Build raw bằng SDK tools: `aapt2` (compile/link res + manifest + android.jar) → `javac` → `d8` → đóng gói classes.dex → `zipalign` → `apksigner`.
+- Ký APK bằng **keystore riêng** (không phải debug key) để sau này cài đè bản mới giữ nguyên dữ liệu. Keystore + mật khẩu để **ngoài repo** (repo public!): `C:\Users\ASUS\android-keys\` (file `ontap.keystore` + `password.txt`).
+- Môi trường: JDK 21 có sẵn (`JAVA_HOME`). Chưa có Android SDK → tải cmdline-tools vào `C:\Users\ASUS\AppData\Local\Android\Sdk`, cài `platforms;android-35` + `build-tools;35.0.0`. Không có Android Studio/emulator → không test chạy thật trên máy ảo được, chỉ kiểm bằng `aapt2 dump badging` + `apksigner verify` + xem cấu trúc zip.
+- Ko dùng GitHub Actions vì token `gh` thiếu scope `workflow`.
+- **Dữ liệu**: WebView có kho IndexedDB RIÊNG, tách khỏi Chrome (bản PWA cài từ Chrome không thấy ảnh của APK và ngược lại). Cài đè bản APK mới (cùng keystore) giữ dữ liệu; gỡ app là mất. Nên chọn 1 trong 2 (khuyên dùng APK) để up ảnh.
+- Hạn chế WebView: `navigator.share` không có (nút Chia sẻ tự ẩn), nút "Tải xuống" (blob `a.download`) không chạy nếu không thêm DownloadListener → để sau, ghi nhận.
+- Phát hành: đưa APK lên GitHub **Release** của repo `on-tap-anh` (tag `v1-apk`) để có link tải trực tiếp; đồng thời giữ file trong thư mục dự án (vd `apk/OnTap-v1.apk`, gitignore hay không tùy dung lượng — APK nhỏ thì để luôn cũng được; nếu commit APK thì mỗi lần build lại phải tăng version).
 
-### CÃ¡c bÆ°á»›c
-- [x] Cáº­p nháº­t Note.md.
-- [x] CÃ i Android SDK vÃ o `C:\Users\ASUS\AppData\Local\Android\Sdk`: cmdline-tools latest (143MB, tá»« `dl.google.com/android/repository/commandlinetools-win-13114758_latest.zip`), cháº¥p nháº­n license, cÃ i `platforms;android-35` + `build-tools;35.0.0` (cÃ³ `aapt2.exe`, `d8.bat`, `zipalign.exe`, `apksigner.bat`, `lib/d8.jar`, `lib/apksigner.jar`, `platforms/android-35/android.jar`). JDK 21 sáºµn cÃ³ á»Ÿ `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot`.
-- [x] Táº¡o project raw trong `android/`: `AndroidManifest.xml` (package `com.hlovet.ontap`, versionCode 1 / versionName 1.0, minSdk 24, targetSdk 34 â€” cá»‘ Ã½ khÃ´ng lÃªn 35 vÃ¬ Android 15 Ã©p edge-to-edge lÃ m WebView Ä‘Ã¨ lÃªn status bar), `src/com/hlovet/ontap/MainActivity.java`, `res/values/{strings,styles}.xml`, `res/mipmap-{mdpi..xxxhdpi}/ic_launcher.png` (48/72/96/144/192, resize tá»« icon-512.png), `android/.gitignore`.
-  - `MainActivity`: WebView ná»n `#0f1117`, JS + DOM storage + database báº­t, táº¯t file/content access, link ngoÃ i má»Ÿ báº±ng trÃ¬nh duyá»‡t; `onBackPressed` gá»i JS: náº¿u `#viewer` Ä‘ang má»Ÿ thÃ¬ báº¥m `#vclose` Ä‘Ã³ng viewer, khÃ´ng thÃ¬ `web.goBack()`, háº¿t thÃ¬ thoÃ¡t app; `onSaveInstanceState` lÆ°u state WebView.
-- [x] Keystore riÃªng: `C:\Users\ASUS\android-keys\ontap.keystore` (alias `ontap`, RSA 2048, háº¡n 10000 ngÃ y, máº­t kháº©u random á»Ÿ `C:\Users\ASUS\android-keys\password.txt`, KHÃ”NG náº±m trong repo). SHA-256 cert: `f906969da96fce6a560730a9f316937e42e118b588c8901c644588d778853309`.
-- [x] `android/build.ps1`: aapt2 compile/link â†’ javac (source/target 8) â†’ d8 â†’ `jar --update` thÃªm classes.dex â†’ zipalign â†’ apksigner sign â†’ copy ra `apk/OnTap-v<VersionName>.apk`. CÃ³ tham sá»‘ `-VersionCode`, `-VersionName`.
-  - **Báº«y Ä‘Ã£ gáº·p:** `aapt2.exe` vÃ  `apksigner.bat` (Java) KHÃ”NG chá»‹u Ä‘Æ°á»ng dáº«n cÃ³ dáº¥u tiáº¿ng Viá»‡t ("App lÆ°u ná»™i dung há»c") â†’ script copy source sang `%TEMP%\ontap-android-build\proj` (ASCII) Ä‘á»ƒ build, kÃ½ á»Ÿ `%TEMP%\ontap-android-build\out.apk` rá»“i `Copy-Item` ra `apk/` (PowerShell copy Ä‘Æ°á»£c Unicode).
-- [x] Build thÃ nh cÃ´ng: `apk/OnTap-v1.0.apk` â€” **21 KB** (ráº¥t nhá» vÃ¬ khÃ´ng nhÃºng web, chá»‰ WebView load URL live).
-  - `aapt2 dump badging`: package `com.hlovet.ontap` versionCode 1 versionName 1.0, minSdk 24, targetSdk 34, label "Ã”n táº­p", launchable-activity `com.hlovet.ontap.MainActivity`, quyá»n INTERNET.
-  - `apksigner verify -v`: Verifies; v2 true, v3 true (v1 false â€” khÃ´ng sao vÃ¬ minSdk 24 dÃ¹ng v2+). LÆ°u Ã½: verify/sign pháº£i cháº¡y trÃªn báº£n copy á»Ÿ Ä‘Æ°á»ng dáº«n ASCII (báº£n trong `apk/` cÃ³ dáº¥u tiáº¿ng Viá»‡t nÃªn apksigner khÃ´ng Ä‘á»c Ä‘Æ°á»£c).
-  - Zip cÃ³: `AndroidManifest.xml`, `resources.arsc`, 5 icon mipmap, `classes.dex` (4992 bytes), META-INF signature.
-- [x] Táº¡o GitHub Release tag **`apk-v1.0`** + upload `OnTap-v1.0.apk`:
+### Các bước
+- [x] Cập nhật Note.md.
+- [x] Cài Android SDK vào `C:\Users\ASUS\AppData\Local\Android\Sdk`: cmdline-tools latest (143MB, từ `dl.google.com/android/repository/commandlinetools-win-13114758_latest.zip`), chấp nhận license, cài `platforms;android-35` + `build-tools;35.0.0` (có `aapt2.exe`, `d8.bat`, `zipalign.exe`, `apksigner.bat`, `lib/d8.jar`, `lib/apksigner.jar`, `platforms/android-35/android.jar`). JDK 21 sẵn có ở `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot`.
+- [x] Tạo project raw trong `android/`: `AndroidManifest.xml` (package `com.hlovet.ontap`, versionCode 1 / versionName 1.0, minSdk 24, targetSdk 34 — cố ý không lên 35 vì Android 15 ép edge-to-edge làm WebView đè lên status bar), `src/com/hlovet/ontap/MainActivity.java`, `res/values/{strings,styles}.xml`, `res/mipmap-{mdpi..xxxhdpi}/ic_launcher.png` (48/72/96/144/192, resize từ icon-512.png), `android/.gitignore`.
+  - `MainActivity`: WebView nền `#0f1117`, JS + DOM storage + database bật, tắt file/content access, link ngoài mở bằng trình duyệt; `onBackPressed` gọi JS: nếu `#viewer` đang mở thì bấm `#vclose` đóng viewer, không thì `web.goBack()`, hết thì thoát app; `onSaveInstanceState` lưu state WebView.
+- [x] Keystore riêng: `C:\Users\ASUS\android-keys\ontap.keystore` (alias `ontap`, RSA 2048, hạn 10000 ngày, mật khẩu random ở `C:\Users\ASUS\android-keys\password.txt`, KHÔNG nằm trong repo). SHA-256 cert: `f906969da96fce6a560730a9f316937e42e118b588c8901c644588d778853309`.
+- [x] `android/build.ps1`: aapt2 compile/link → javac (source/target 8) → d8 → `jar --update` thêm classes.dex → zipalign → apksigner sign → copy ra `apk/OnTap-v<VersionName>.apk`. Có tham số `-VersionCode`, `-VersionName`.
+  - **Bẫy đã gặp:** `aapt2.exe` và `apksigner.bat` (Java) KHÔNG chịu đường dẫn có dấu tiếng Việt ("App lưu nội dung học") → script copy source sang `%TEMP%\ontap-android-build\proj` (ASCII) để build, ký ở `%TEMP%\ontap-android-build\out.apk` rồi `Copy-Item` ra `apk/` (PowerShell copy được Unicode).
+- [x] Build thành công: `apk/OnTap-v1.0.apk` — **21 KB** (rất nhỏ vì không nhúng web, chỉ WebView load URL live).
+  - `aapt2 dump badging`: package `com.hlovet.ontap` versionCode 1 versionName 1.0, minSdk 24, targetSdk 34, label "Ôn tập", launchable-activity `com.hlovet.ontap.MainActivity`, quyền INTERNET.
+  - `apksigner verify -v`: Verifies; v2 true, v3 true (v1 false — không sao vì minSdk 24 dùng v2+). Lưu ý: verify/sign phải chạy trên bản copy ở đường dẫn ASCII (bản trong `apk/` có dấu tiếng Việt nên apksigner không đọc được).
+  - Zip có: `AndroidManifest.xml`, `resources.arsc`, 5 icon mipmap, `classes.dex` (4992 bytes), META-INF signature.
+- [x] Tạo GitHub Release tag **`apk-v1.0`** + upload `OnTap-v1.0.apk`:
   - Trang release: https://github.com/hlovet2910-droid/on-tap-anh/releases/tag/apk-v1.0
-  - **Link táº£i trá»±c tiáº¿p APK:** https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.0/OnTap-v1.0.apk
-  - ÄÃ£ kiá»ƒm: `curl -sIL` â†’ 200; táº£i vá» Ä‘á»§ 21,287 bytes, SHA-256 trÃ¹ng khá»›p file local.
-- [x] Commit + push `android/`, `.gitignore`, `Note.md` (commit "android: WebView APK wrapper (raw build script) + release v1.0"). Keystore + máº­t kháº©u + `apk/` KHÃ”NG push.
-- [x] **XONG v1 APK.** ChÆ°a test cÃ i trÃªn Ä‘iá»‡n thoáº¡i/emulator tháº­t (mÃ¡y khÃ´ng cÃ³ Android Studio/emulator) â†’ chá» user cÃ i thá»­ vÃ  bÃ¡o lá»—i.
+  - **Link tải trực tiếp APK:** https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.0/OnTap-v1.0.apk
+  - Đã kiểm: `curl -sIL` → 200; tải về đủ 21,287 bytes, SHA-256 trùng khớp file local.
+- [x] Commit + push `android/`, `.gitignore`, `Note.md` (commit "android: WebView APK wrapper (raw build script) + release v1.0"). Keystore + mật khẩu + `apk/` KHÔNG push.
+- [x] **XONG v1 APK.** Chưa test cài trên điện thoại/emulator thật (máy không có Android Studio/emulator) → chờ user cài thử và báo lỗi.
 
-### CÃ¡ch build láº¡i APK khi cáº§n (vd sá»­a MainActivity, Ä‘á»•i version)
+### Cách build lại APK khi cần (vd sửa MainActivity, đổi version)
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ASUS\Downloads\App lÆ°u ná»™i dung há»c\android\build.ps1" -VersionCode 2 -VersionName 1.1
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ASUS\Downloads\App lưu nội dung học\android\build.ps1" -VersionCode 2 -VersionName 1.1
 ```
-â†’ ra `apk\OnTap-v1.1.apk`. Up release má»›i:
+→ ra `apk\OnTap-v1.1.apk`. Up release mới:
 ```
 gh release create apk-v1.1 "apk\OnTap-v1.1.apk" --title "APK v1.1" --notes "..."
 ```
-**Báº¯t buá»™c** dÃ¹ng cÃ¹ng keystore `C:\Users\ASUS\android-keys\ontap.keystore` (+ `password.txt`) Ä‘á»ƒ báº£n má»›i cÃ i Ä‘Ã¨ Ä‘Æ°á»£c vÃ  giá»¯ dá»¯ liá»‡u. Máº¥t keystore = khÃ´ng cáº­p nháº­t Ä‘Ã¨ Ä‘Æ°á»£c ná»¯a (pháº£i gá»¡ app â†’ máº¥t dá»¯ liá»‡u). KhÃ´ng Ä‘á»•i web thÃ¬ khÃ´ng cáº§n build láº¡i APK: APK load URL live, sá»­a web trÃªn GitHub Pages lÃ  app tá»± nháº­n.
+**Bắt buộc** dùng cùng keystore `C:\Users\ASUS\android-keys\ontap.keystore` (+ `password.txt`) để bản mới cài đè được và giữ dữ liệu. Mất keystore = không cập nhật đè được nữa (phải gỡ app → mất dữ liệu). Không đổi web thì không cần build lại APK: APK load URL live, sửa web trên GitHub Pages là app tự nhận.
 
-## Sáº½ lÃ m
-- [ ] User test trÃªn Ä‘iá»‡n thoáº¡i tháº­t: cÃ i PWA, táº¡o mÃ´n, up áº£nh tá»« thÆ° viá»‡n/camera, ghi chÃº, táº¯t máº¡ng má»Ÿ láº¡i xem cÃ²n cháº¡y khÃ´ng.
-- [ ] (Sau, Æ°u tiÃªn tháº¥p) TÃ­nh nÄƒng AI trong app: dÃ¡n Gemini API key, báº¥m 1 nÃºt Ä‘á»c toÃ n bá»™ áº£nh cá»§a mÃ´n â†’ tÃ³m táº¯t Ã´n thi. **User Ä‘Ã£ cÃ³ cÃ¡ch thay tháº¿: xuáº¥t PDF (v1.1) rá»“i Ä‘Æ°a file cho AI ngoÃ i â€” chá»‰ lÃ m náº¿u user váº«n muá»‘n AI trong app.** (HÆ°á»›ng: gá»i `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` vá»›i inline_data base64; key lÆ°u localStorage.)
-- [ ] (Sau) Xuáº¥t/nháº­p toÃ n bá»™ dá»¯ liá»‡u (backup) phÃ²ng khi xÃ³a trÃ¬nh duyá»‡t máº¥t áº£nh â€” nÃªn lÃ m trÆ°á»›c khi dÃ¹ng tháº­t nhiá»u.
-- [x] (Xong á»Ÿ APK) NÃºt Back Android khi Ä‘ang má»Ÿ áº£nh to: `onBackPressed` trong `MainActivity` gá»i JS Ä‘Ã³ng `#viewer` trÆ°á»›c, rá»“i `web.goBack()`, háº¿t lá»‹ch sá»­ má»›i thoÃ¡t app. (Báº£n PWA Chrome thÃ¬ váº«n vá» trang chá»§ â€” cháº¥p nháº­n.)
-- [x] (Xong á»Ÿ APK v1.3 + web v5) Chá»¥p áº£nh trá»±c tiáº¿p trong app: nÃºt ðŸ“· â†’ `ACTION_IMAGE_CAPTURE` + `PhotoProvider` (content:// tá»± viáº¿t, khÃ´ng cáº§n AndroidX) â†’ áº£nh lÆ°u vÃ o mÃ´n Ä‘ang má»Ÿ; áº£nh táº¡m trong `cacheDir/photos` tá»± dá»n sau 1 ngÃ y.
-- [ ] (Sau) APK: nÃºt "Táº£i xuá»‘ng" 1 áº£nh trong viewer (blob `a.download`) chÆ°a cháº¡y trong WebView â€” cáº§n DownloadListener + bridge tÆ°Æ¡ng tá»± `AndroidSave`.
+## Sẽ làm
+- [ ] User test trên điện thoại thật: cài PWA, tạo môn, up ảnh từ thư viện/camera, ghi chú, tắt mạng mở lại xem còn chạy không.
+- [ ] (Sau, ưu tiên thấp) Tính năng AI trong app: dán Gemini API key, bấm 1 nút đọc toàn bộ ảnh của môn → tóm tắt ôn thi. **User đã có cách thay thế: xuất PDF (v1.1) rồi đưa file cho AI ngoài — chỉ làm nếu user vẫn muốn AI trong app.** (Hướng: gọi `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` với inline_data base64; key lưu localStorage.)
+- [ ] (Sau) Xuất/nhập toàn bộ dữ liệu (backup) phòng khi xóa trình duyệt mất ảnh — nên làm trước khi dùng thật nhiều.
+- [x] (Xong ở APK) Nút Back Android khi đang mở ảnh to: `onBackPressed` trong `MainActivity` gọi JS đóng `#viewer` trước, rồi `web.goBack()`, hết lịch sử mới thoát app. (Bản PWA Chrome thì vẫn về trang chủ — chấp nhận.)
+- [x] (Xong ở APK v1.3 + web v5) Chụp ảnh trực tiếp trong app: nút 📷 → `ACTION_IMAGE_CAPTURE` + `PhotoProvider` (content:// tự viết, không cần AndroidX) → ảnh lưu vào môn đang mở; ảnh tạm trong `cacheDir/photos` tự dọn sau 1 ngày.
+- [ ] (Sau) APK: nút "Tải xuống" 1 ảnh trong viewer (blob `a.download`) chưa chạy trong WebView — cần DownloadListener + bridge tương tự `AndroidSave`.
 
-## CÃ¡ch cháº¡y local (PC)
+## Cách chạy local (PC)
 ```
-cd "C:\Users\ASUS\Downloads\App lÆ°u ná»™i dung há»c"
+cd "C:\Users\ASUS\Downloads\App lưu nội dung học"
 python -m http.server 8080
 ```
-Má»Ÿ `http://localhost:8080` (localhost Ä‘Æ°á»£c tÃ­nh lÃ  HTTPS nÃªn service worker + cÃ i PWA cháº¡y Ä‘Æ°á»£c).
+Mở `http://localhost:8080` (localhost được tính là HTTPS nên service worker + cài PWA chạy được).
 
-## CÃ¡ch cÃ i lÃªn Android â€” CÃCH A: file APK (khuyÃªn dÃ¹ng)
-1. Má»Ÿ link táº£i trÃªn Ä‘iá»‡n thoáº¡i: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.4/OnTap-v1.4.apk** (báº£n má»›i nháº¥t: chá»n áº£nh + **chá»¥p áº£nh báº±ng camera** + xuáº¥t PDF; náº¿u Ä‘Ã£ cÃ i báº£n cÅ© thÃ¬ cÃ i Ä‘Ã¨ lÃªn, giá»¯ nguyÃªn dá»¯ liá»‡u) â†’ táº£i vá» â†’ má»Ÿ file â†’ cho phÃ©p "CÃ i Ä‘áº·t á»©ng dá»¥ng tá»« nguá»“n nÃ y" (Chrome/Files) â†’ CÃ i Ä‘áº·t. (Android 7.0 trá»Ÿ lÃªn.) CÃ¡c báº£n cÅ©: `.../apk-v1.2/OnTap-v1.2.apk`, `.../apk-v1.1/OnTap-v1.1.apk`, `.../apk-v1.0/OnTap-v1.0.apk`.
-2. Má»Ÿ app **"Ã”n táº­p"** (icon cuá»‘n sÃ¡ch tÃ­m) â€” láº§n Ä‘áº§u cáº§n cÃ³ máº¡ng Ä‘á»ƒ táº£i web; sau Ä‘Ã³ offline váº«n cháº¡y nhá» service worker.
-3. Báº¥m **"ï¼‹ MÃ´n má»›i"** â†’ nháº­p tÃªn mÃ´n â†’ **"ï¼‹ áº¢nh"** Ä‘á»ƒ thÃªm áº£nh (chá»n nhiá»u áº£nh, hoáº·c chá»¥p áº£nh má»›i).
-4. **QUAN TRá»ŒNG:** kho áº£nh cá»§a APK náº±m riÃªng trong app (WebView), KHÃ”NG dÃ¹ng chung vá»›i báº£n Chrome PWA. NÃªn chá»n 1 cÃ¡ch Ä‘á»ƒ up áº£nh (khuyÃªn dÃ¹ng APK). CÃ i Ä‘Ã¨ APK má»›i (cÃ¹ng keystore) giá»¯ nguyÃªn dá»¯ liá»‡u; gá»¡ app/xÃ³a dá»¯ liá»‡u app = máº¥t áº£nh.
-5. Trong APK: nÃºt Back Android khi Ä‘ang xem áº£nh sáº½ **Ä‘Ã³ng áº£nh** (khÃ´ng thoÃ¡t app); nÃºt "Chia sáº»" tá»± áº©n (WebView khÃ´ng há»— trá»£); nÃºt "Táº£i xuá»‘ng" tá»«ng áº£nh chÆ°a hoáº¡t Ä‘á»™ng trong APK (nÃºt **â¤“ PDF â†’ LÆ°u vá» mÃ¡y** thÃ¬ cháº¡y Ä‘Æ°á»£c nhá» bridge `AndroidSave`).
-6. Xuáº¥t PDF Ä‘á»ƒ Ä‘Æ°a AI: vÃ o mÃ´n â†’ **â¤“ PDF** â†’ **LÆ°u vá» mÃ¡y** â†’ file á»Ÿ `Downloads/OnTap-<mon>-<ngÃ y>-<N>anh.pdf` â†’ má»Ÿ ChatGPT/Gemini Ä‘Ã­nh kÃ¨m file Ä‘Ã³.
+## Cách cài lên Android — CÁCH A: file APK (khuyên dùng)
+1. Mở link tải trên điện thoại: **https://github.com/hlovet2910-droid/on-tap-anh/releases/download/apk-v1.4/OnTap-v1.4.apk** (bản mới nhất: chọn ảnh + **chụp ảnh bằng camera** + xuất PDF; nếu đã cài bản cũ thì cài đè lên, giữ nguyên dữ liệu) → tải về → mở file → cho phép "Cài đặt ứng dụng từ nguồn này" (Chrome/Files) → Cài đặt. (Android 7.0 trở lên.) Các bản cũ: `.../apk-v1.2/OnTap-v1.2.apk`, `.../apk-v1.1/OnTap-v1.1.apk`, `.../apk-v1.0/OnTap-v1.0.apk`.
+2. Mở app **"Ôn tập"** (icon cuốn sách tím) — lần đầu cần có mạng để tải web; sau đó offline vẫn chạy nhờ service worker.
+3. Bấm **"＋ Môn mới"** → nhập tên môn → **"＋ Ảnh"** để thêm ảnh (chọn nhiều ảnh, hoặc chụp ảnh mới).
+4. **QUAN TRỌNG:** kho ảnh của APK nằm riêng trong app (WebView), KHÔNG dùng chung với bản Chrome PWA. Nên chọn 1 cách để up ảnh (khuyên dùng APK). Cài đè APK mới (cùng keystore) giữ nguyên dữ liệu; gỡ app/xóa dữ liệu app = mất ảnh.
+5. Trong APK: nút Back Android khi đang xem ảnh sẽ **đóng ảnh** (không thoát app); nút "Chia sẻ" tự ẩn (WebView không hỗ trợ); nút "Tải xuống" từng ảnh chưa hoạt động trong APK (nút **⤓ PDF → Lưu về máy** thì chạy được nhờ bridge `AndroidSave`).
+6. Xuất PDF để đưa AI: vào môn → **⤓ PDF** → **Lưu về máy** → file ở `Downloads/OnTap-<mon>-<ngày>-<N>anh.pdf` → mở ChatGPT/Gemini đính kèm file đó.
 
-## CÃ¡ch cÃ i lÃªn Android â€” CÃCH B: PWA qua Chrome (báº£n cÅ©, váº«n dÃ¹ng Ä‘Æ°á»£c)
-1. Má»Ÿ **https://hlovet2910-droid.github.io/on-tap-anh/** báº±ng **Chrome** trÃªn Ä‘iá»‡n thoáº¡i.
-2. Menu â‹® â†’ **"ThÃªm vÃ o mÃ n hÃ¬nh chÃ­nh"** â†’ **"CÃ i Ä‘áº·t"** (hoáº·c "CÃ i Ä‘áº·t á»©ng dá»¥ng").
-3. Má»Ÿ app tá»« mÃ n hÃ¬nh chÃ­nh â†’ báº¥m **"ï¼‹ MÃ´n má»›i"** Ä‘á»ƒ táº¡o mÃ´n Ä‘áº§u tiÃªn â†’ **"ï¼‹ áº¢nh"** Ä‘á»ƒ táº£i áº£nh lÃªn.
-4. Dá»¯ liá»‡u lÆ°u trong Chrome cá»§a mÃ¡y Ä‘iá»‡n thoáº¡i Ä‘Ã³ (tÃ¡ch riÃªng khá»i APK). DÃ¹ng trÃªn mÃ¡y khÃ¡c sáº½ lÃ  kho trá»‘ng riÃªng.
+## Cách cài lên Android — CÁCH B: PWA qua Chrome (bản cũ, vẫn dùng được)
+1. Mở **https://hlovet2910-droid.github.io/on-tap-anh/** bằng **Chrome** trên điện thoại.
+2. Menu ⋮ → **"Thêm vào màn hình chính"** → **"Cài đặt"** (hoặc "Cài đặt ứng dụng").
+3. Mở app từ màn hình chính → bấm **"＋ Môn mới"** để tạo môn đầu tiên → **"＋ Ảnh"** để tải ảnh lên.
+4. Dữ liệu lưu trong Chrome của máy điện thoại đó (tách riêng khỏi APK). Dùng trên máy khác sẽ là kho trống riêng.
 
-## CÃ¡ch cáº­p nháº­t code sau nÃ y
+## Cách cập nhật code sau này
 ```
-cd "C:\Users\ASUS\Downloads\App lÆ°u ná»™i dung há»c"
-# sá»­a index.html ... rá»“i TÄ‚NG V trong sw.js (vd 'v1' -> 'v2')
+cd "C:\Users\ASUS\Downloads\App lưu nội dung học"
+# sửa index.html ... rồi TĂNG V trong sw.js (vd 'v1' -> 'v2')
 git add -A
 git commit -m "mo ta thay doi"
 git push
 ```
-Pages tá»± build láº¡i sau ~1 phÃºt. TrÃªn Ä‘iá»‡n thoáº¡i: má»Ÿ app 2 láº§n (hoáº·c Ä‘Ã³ng háº³n rá»“i má»Ÿ láº¡i) Ä‘á»ƒ nháº­n báº£n má»›i.
-Lá»‡nh test nhanh: má»Ÿ local báº±ng python http.server rá»“i kiá»ƒm tra; hoáº·c Ä‘á»£i 1 phÃºt rá»“i má»Ÿ link live.
+Pages tự build lại sau ~1 phút. Trên điện thoại: mở app 2 lần (hoặc đóng hẳn rồi mở lại) để nhận bản mới.
+Lệnh test nhanh: mở local bằng python http.server rồi kiểm tra; hoặc đợi 1 phút rồi mở link live.
 
-## LÆ°u Ã½ / rá»§i ro
-- áº¢nh náº±m trong IndexedDB cá»§a trÃ¬nh duyá»‡t: náº¿u user xÃ³a dá»¯ liá»‡u Chrome / gá»¡ app thÃ¬ máº¥t áº£nh. ChÆ°a cÃ³ backup â†’ náº±m trong "Sáº½ lÃ m".
-- NÃºt Back cá»§a Android khi Ä‘ang má»Ÿ áº£nh to: hiá»‡n sáº½ vá» trang chá»§ (chÆ°a cháº·n) â€” cháº¥p nháº­n á»Ÿ v1.
-- SW lÃ  cache-first: sau khi deploy báº£n má»›i, Ä‘iá»‡n thoáº¡i cÃ³ thá»ƒ cáº§n má»Ÿ app 2 láº§n (láº§n 1 cÃ i SW má»›i, láº§n 2 nháº­n code má»›i) trá»« khi tÄƒng `V` Ä‘Ãºng cÃ¡ch.
-- Repo GitHub lÃ  **public** â†’ code vÃ  file `Note.md` ai cÅ©ng xem Ä‘Æ°á»£c. KhÃ´ng Ä‘á»ƒ API key hay dá»¯ liá»‡u cÃ¡ nhÃ¢n vÃ o Note.md. (áº¢nh há»c táº­p khÃ´ng náº±m trÃªn GitHub, chá»‰ náº±m trong mÃ¡y user.)
-- `git` trÃªn Windows cáº£nh bÃ¡o LFâ†’CRLF khi commit, vÃ´ háº¡i, bá» qua.
+## Lưu ý / rủi ro
+- Ảnh nằm trong IndexedDB của trình duyệt: nếu user xóa dữ liệu Chrome / gỡ app thì mất ảnh. Chưa có backup → nằm trong "Sẽ làm".
+- Nút Back của Android khi đang mở ảnh to: hiện sẽ về trang chủ (chưa chặn) — chấp nhận ở v1.
+- SW là cache-first: sau khi deploy bản mới, điện thoại có thể cần mở app 2 lần (lần 1 cài SW mới, lần 2 nhận code mới) trừ khi tăng `V` đúng cách.
+- Repo GitHub là **public** → code và file `Note.md` ai cũng xem được. Không để API key hay dữ liệu cá nhân vào Note.md. (Ảnh học tập không nằm trên GitHub, chỉ nằm trong máy user.)
+- `git` trên Windows cảnh báo LF→CRLF khi commit, vô hại, bỏ qua.
