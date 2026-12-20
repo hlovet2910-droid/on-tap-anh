@@ -208,7 +208,7 @@ async function home() {
 }
 
 // Footer trang chủ: hiện bản web đang chạy + nút ép lấy bản mới (xóa cache + SW rồi tải lại, cần mạng).
-const WEB_V = 'v7';
+const WEB_V = 'v8';
 const APK_V = (() => { try { return window.AndroidSave && typeof AndroidSave.appVer === 'function' ? AndroidSave.appVer() : ''; } catch (_) { return ''; } })();
 function addFooter() {
   const d = document.createElement('div'); d.className = 'ver';
@@ -346,9 +346,9 @@ const saveFiles = async files => {
   if (!files.length || !cur) return;
   const sid = cur.subject.id, busy = $('#busy');
   busy.hidden = false;
-  let n = 0;
-  for (const f of files) {
-    busy.textContent = 'Đang lưu ' + (++n) + '/' + files.length + '…';
+  // 2 ảnh song song cho nhanh; ảnh rất lớn (>8MB) xử lý tuần tự để không tràn RAM.
+  const step = files.some(f => f.size > 8e6) ? 1 : 2;
+  const prep = async f => {
     let blob = f, thumb = null;
     try {
       const r = await downscale(f);
@@ -356,9 +356,14 @@ const saveFiles = async files => {
     } catch (_) {
       // ảnh lạ (heic/hỏng) -> lưu nguyên bản
     }
-    const rec = { id: newId(), subjectId: sid, blob, thumb, name: f.name, note: '', createdAt: Date.now() };
-    cur.imgs.unshift(rec);
-    await tx('images', 'readwrite', st => st.put(rec));
+    return { id: newId(), subjectId: sid, blob, thumb, name: f.name, note: '', createdAt: Date.now() };
+  };
+  for (let i = 0; i < files.length; i += step) {
+    busy.textContent = 'Đang lưu ' + Math.min(i + step, files.length) + '/' + files.length + '…';
+    for (const rec of await Promise.all(files.slice(i, i + step).map(prep))) {
+      cur.imgs.unshift(rec);
+      await tx('images', 'readwrite', st => st.put(rec));
+    }
     await new Promise(r => setTimeout(r, 0));
   }
   busy.hidden = true;

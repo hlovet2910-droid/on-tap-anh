@@ -1,6 +1,6 @@
 // Mỗi lần sửa index.html thì tăng V để bản cài trên điện thoại nhận code mới.
 // v4: network-first cho trang HTML (online luôn lấy bản mới), cache-first cho file tĩnh; install bỏ qua HTTP cache.
-const V = 'v7';
+const V = 'v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

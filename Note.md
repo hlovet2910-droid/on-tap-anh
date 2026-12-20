@@ -48,6 +48,22 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
+## Đang làm — TỐI ƯU (2026-12-20, tiếp 7): lưu 16 ảnh bị chậm (web v8)
+User: "lưu 16 tấm ảnh và nó đang lưu khá lâu".
+### Đo thực tế (headless Chrome, PC; 16 ảnh JPEG 4000×3000 ~4.96MB/tấm)
+- Mỗi ảnh: decode `createImageBitmap` ~65ms, vẽ+nén JPEG 1600px ~90–150ms, thumb 360px ~5ms.
+- `saveFiles` tuần tự 16 ảnh: **3.3s** (~208ms/ảnh trên PC). Trên OPPO Reno4 chậm 2–4× → **~10–20s** là bình thường, không phải treo.
+- Chạy song song 2 ảnh: **2.4s** (~150ms/ảnh) → nhanh ~28%.
+- Chi phí ẩn trên máy thật: WebView phải đọc đủ 16×5MB = 80MB qua SAF (content://) trước khi xử lý — phần này không song song hoá được.
+### Thay đổi (v8)
+- `saveFiles()`: xử lý **song song 2 ảnh** (`Promise.all` theo cặp) rồi ghi IndexedDB tuần tự; nếu có ảnh >8MB thì về tuần tự (giữ RAM an toàn cho ảnh 48MP).
+- `WEB_V='v8'`, `sw.js` V='v8'. Không đổi APK.
+### Các bước
+- [x] Cập nhật Note.
+- [ ] Sửa `saveFiles()` + bump v8.
+- [ ] Test headless: 16 ảnh → đủ 16 record, thumb đúng, thời gian giảm; ảnh >8MB vẫn chạy.
+- [ ] Commit + push, kiểm live v8.
+
 ## Đang làm — TÍNH NĂNG (2026-12-20, tiếp 6): giới hạn kích thước ảnh + thumbnail cho lưới
 User: ảnh OPPO 3–8MB/tấm, 200–300 tấm sẽ nặng RAM và lưới cuộn khựng; cần resize cạnh dài 1600–2000px khi lưu và tách thumbnail cho lưới.
 ### Thiết kế chốt (web v7)
