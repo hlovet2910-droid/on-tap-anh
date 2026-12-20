@@ -64,6 +64,7 @@ User: "nhanh hơn thật nhưng cho thêm xử lý đi thay vì 2 tại sao ko p
 - [x] Commit + push; Pages build xong; live `WEB_V = 'v9'`, `navigator.deviceMemory`, `sw.js` v9.
 - [x] User xác nhận (2026-12-20): **"ok mọi thứ ngon rồi"** — camera, lưu song song, resize/thumb đều chạy trên OPPO Reno4 với web v9 + APK v1.6.
 - [x] **CHỐT (2026-12-20): user dừng ở đây — "khỏi đi v9 quá đủ dùng với ý tưởng của t rồi".** Không làm thêm tính năng (backup, dọn ảnh cũ, zoom, tải ảnh trong APK...) trừ khi user mở lời lại. Bản chạy ổn định cuối cùng: **web v9 + APK v1.6** (hash cert `f906...3309`).
+- [x] (2026-12-20) Hoàn thiện repo cá nhân: thêm `README.md` (giới thiệu, tính năng, cấu trúc, lệnh build), đặt homepage repo = https://hlovet2910-droid.github.io/on-tap-anh/, description + topics (`pwa`, `android`, `indexeddb`, `pdf-export`). Repo đã ở trạng thái public dưới tài khoản `hlovet2910-droid`.
 
 ## ĐÃ XONG (2026-12-20, tiếp 7): lưu 16 ảnh bị chậm (web v8)
 User: "lưu 16 tấm ảnh và nó đang lưu khá lâu".
