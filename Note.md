@@ -56,11 +56,12 @@ User: ảnh OPPO 3–8MB/tấm, 200–300 tấm sẽ nặng RAM và lưới cu�
 - `renderGrid()` dùng `im.thumb || im.blob` → lưới chỉ nạp ảnh 360px; viewer và PDF vẫn dùng `im.blob` (1600px, khớp giới hạn PDF).
 - Ảnh cũ (chưa có `thumb`) fallback `blob` — không cần migrate.
 - `WEB_V='v7'`, `sw.js` V='v7'. APK giữ v1.6 (không đổi native).
-### Các bước
+### Các bước (XONG)
 - [x] Cập nhật Note.
-- [ ] Sửa `index.html`: `downscale()`, `saveFiles()`, `renderGrid()`, `WEB_V='v7'`; `sw.js` v7.
-- [ ] Test headless: upload ảnh lớn → blob ≤1600px JPEG, thumb ≤360px, lưới dùng thumb, viewer mở ảnh lớn, PDF vẫn xuất được.
-- [ ] Commit + push, đợi Pages, kiểm live v7.
+- [x] Sửa `index.html`: `downscale()` (MAX_SIDE 1600, THUMB_SIDE 360, `createImageBitmap` + `imageOrientation:'from-image'`, giữ nguyên file nếu ≤1600), `saveFiles()` lưu `{blob, thumb}`, `renderGrid()` dùng `im.thumb || im.blob`, `img.decoding='async'`, `WEB_V='v7'`; `sw.js` v7.
+- [x] Test headless (`%TEMP%\pwa-test\v7-test.mjs`) — PASS: footer "Web v7"; ảnh 3000×2000 PNG 136KB → JPEG 1600×1067 **16KB** + thumb 360×240 2KB; lưới nạp ảnh 360px; viewer mở ảnh 1600px; ảnh 900px giữ **nguyên bytes gốc** (không nén lại) vẫn có thumb; không banner lỗi.
+- [x] Commit + push; Pages build xong; live có `WEB_V = 'v7'`, `MAX_SIDE = 1600`, `im.thumb || im.blob`, `sw.js` v7.
+- [ ] User: mở app 2 lần (hoặc bấm "Tải bản mới") đến khi footer ghi **"Web v7 · APK 1.6"**. Ảnh cũ vẫn xem được (fallback blob); ảnh mới thêm sẽ nhẹ hơn nhiều.
 
 ## ĐÃ XONG (2026-12-20, tiếp 5): APK v1.6 — <queries> + PhotoProvider.query()
 Theo review: Android 11+ giới hạn package visibility (thiếu `<queries>` cho `ACTION_IMAGE_CAPTURE`) và `PhotoProvider.query()` trả `null` khiến vài app camera hỏi tên/dung lượng rồi crash im lặng.
