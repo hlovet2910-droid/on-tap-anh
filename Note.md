@@ -48,6 +48,21 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
+## Đang làm — TỐI ƯU (2026-12-20, tiếp 8): song song theo RAM/kích thước ảnh, tối đa 3 (web v9)
+User: "nhanh hơn thật nhưng cho thêm xử lý đi thay vì 2 tại sao ko phải nhiều hơn".
+### Đo thực tế (PC 12 core/16GB, 16 ảnh 4000×3000 ~5MB)
+- step1 2.57s · step2 2.04s · step3 **1.74s** · step4 1.65s · step6 1.55s → hiệu năng tắt dần sau 3–4.
+- RAM giải mã ≈ 10× kích thước JPEG (5MB → ~50MB/ảnh; 19MB → ~190MB/ảnh). Nhiều hơn nữa dễ OOM WebView trên điện thoại.
+### Chọn
+- Song song **tối đa 3**, tự tính: `estMB = max(24, avgBytes/1e5)`; `budgetMB = deviceMemory >= 6 ? 240 : 170`; `step = clamp(floor(budget/estMB), 1, 3)`.
+  - Ảnh ~5MB, RAM ≥6GB → 3; RAM 4GB → 3 (170/50=3); ảnh ~8MB → 3 (≥6GB) / 2 (4GB); ảnh 19MB → 1; ảnh nhỏ (≤2.4MB) → 3.
+- `WEB_V='v9'`, `sw.js` V='v9'. APK giữ v1.6.
+### Các bước (XONG)
+- [x] Cập nhật Note.
+- [x] Sửa `saveFiles()`: `step = clamp(floor(budget / max(24, avg/1e5)), 1, 3)`, `budget = deviceMemory >= 6 ? 240 : 170`; bump `WEB_V='v9'`, `sw.js` v9.
+- [x] Test headless (`%TEMP%\pwa-test\v9-test.mjs`) — PASS: footer "Web v9"; công thức: 5MB→3, 8MB→3 (RAM ≥6GB), 19MB→1, ảnh nhỏ→3; 16 ảnh ~5MB: **2.0s**, đủ 16 record, tất cả có thumb, max 259KB; lưới 16 ảnh thumb 360px; ảnh 19MB → 1600px/793KB + thumb; không banner lỗi.
+- [x] Commit + push; Pages build xong; live `WEB_V = 'v9'`, `navigator.deviceMemory`, `sw.js` v9.
+
 ## ĐÃ XONG (2026-12-20, tiếp 7): lưu 16 ảnh bị chậm (web v8)
 User: "lưu 16 tấm ảnh và nó đang lưu khá lâu".
 ### Đo thực tế (headless Chrome, PC; 16 ảnh JPEG 4000×3000 ~4.96MB/tấm)

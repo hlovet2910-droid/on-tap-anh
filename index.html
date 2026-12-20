@@ -208,7 +208,7 @@ async function home() {
 }
 
 // Footer trang chủ: hiện bản web đang chạy + nút ép lấy bản mới (xóa cache + SW rồi tải lại, cần mạng).
-const WEB_V = 'v8';
+const WEB_V = 'v9';
 const APK_V = (() => { try { return window.AndroidSave && typeof AndroidSave.appVer === 'function' ? AndroidSave.appVer() : ''; } catch (_) { return ''; } })();
 function addFooter() {
   const d = document.createElement('div'); d.className = 'ver';
@@ -346,8 +346,10 @@ const saveFiles = async files => {
   if (!files.length || !cur) return;
   const sid = cur.subject.id, busy = $('#busy');
   busy.hidden = false;
-  // 2 ảnh song song cho nhanh; ảnh rất lớn (>8MB) xử lý tuần tự để không tràn RAM.
-  const step = files.some(f => f.size > 8e6) ? 1 : 2;
+  // Song song tối đa 3 ảnh; ảnh càng nặng càng giảm (giải mã tốn ~10× kích thước JPEG vào RAM).
+  const avg = files.reduce((s, f) => s + f.size, 0) / files.length;
+  const budget = (navigator.deviceMemory || 4) >= 6 ? 240 : 170;
+  const step = Math.max(1, Math.min(3, Math.floor(budget / Math.max(24, avg / 1e5))));
   const prep = async f => {
     let blob = f, thumb = null;
     try {
