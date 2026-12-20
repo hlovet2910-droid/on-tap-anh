@@ -63,6 +63,7 @@ User: "nhanh hơn thật nhưng cho thêm xử lý đi thay vì 2 tại sao ko p
 - [x] Test headless (`%TEMP%\pwa-test\v9-test.mjs`) — PASS: footer "Web v9"; công thức: 5MB→3, 8MB→3 (RAM ≥6GB), 19MB→1, ảnh nhỏ→3; 16 ảnh ~5MB: **2.0s**, đủ 16 record, tất cả có thumb, max 259KB; lưới 16 ảnh thumb 360px; ảnh 19MB → 1600px/793KB + thumb; không banner lỗi.
 - [x] Commit + push; Pages build xong; live `WEB_V = 'v9'`, `navigator.deviceMemory`, `sw.js` v9.
 - [x] User xác nhận (2026-12-20): **"ok mọi thứ ngon rồi"** — camera, lưu song song, resize/thumb đều chạy trên OPPO Reno4 với web v9 + APK v1.6.
+- [x] **CHỐT (2026-12-20): user dừng ở đây — "khỏi đi v9 quá đủ dùng với ý tưởng của t rồi".** Không làm thêm tính năng (backup, dọn ảnh cũ, zoom, tải ảnh trong APK...) trừ khi user mở lời lại. Bản chạy ổn định cuối cùng: **web v9 + APK v1.6** (hash cert `f906...3309`).
 
 ## ĐÃ XONG (2026-12-20, tiếp 7): lưu 16 ảnh bị chậm (web v8)
 User: "lưu 16 tấm ảnh và nó đang lưu khá lâu".
