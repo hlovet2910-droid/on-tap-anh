@@ -48,7 +48,7 @@ Sau này: đưa ảnh cho AI đọc để tổng hợp nội dung ôn cuối kì
   - Đã dọn: tắt Chrome test (cổng 9222), tắt python http.server (8080), xóa profile test tạm.
 - [x] Viết hướng dẫn cài lên Android (bên dưới).
 
-## Đang làm — TỐI ƯU (2026-12-20, tiếp 7): lưu 16 ảnh bị chậm (web v8)
+## ĐÃ XONG (2026-12-20, tiếp 7): lưu 16 ảnh bị chậm (web v8)
 User: "lưu 16 tấm ảnh và nó đang lưu khá lâu".
 ### Đo thực tế (headless Chrome, PC; 16 ảnh JPEG 4000×3000 ~4.96MB/tấm)
 - Mỗi ảnh: decode `createImageBitmap` ~65ms, vẽ+nén JPEG 1600px ~90–150ms, thumb 360px ~5ms.
@@ -58,13 +58,13 @@ User: "lưu 16 tấm ảnh và nó đang lưu khá lâu".
 ### Thay đổi (v8)
 - `saveFiles()`: xử lý **song song 2 ảnh** (`Promise.all` theo cặp) rồi ghi IndexedDB tuần tự; nếu có ảnh >8MB thì về tuần tự (giữ RAM an toàn cho ảnh 48MP).
 - `WEB_V='v8'`, `sw.js` V='v8'. Không đổi APK.
-### Các bước
+### Các bước (XONG)
 - [x] Cập nhật Note.
-- [ ] Sửa `saveFiles()` + bump v8.
-- [ ] Test headless: 16 ảnh → đủ 16 record, thumb đúng, thời gian giảm; ảnh >8MB vẫn chạy.
-- [ ] Commit + push, kiểm live v8.
+- [x] Sửa `saveFiles()`: `step = files.some(f => f.size > 8e6) ? 1 : 2`; `prep(f)` tách riêng; mỗi lượt `Promise.all` 2 ảnh rồi ghi IndexedDB tuần tự; bump `WEB_V='v8'`, `sw.js` v8.
+- [x] Test headless (`%TEMP%\pwa-test\v8-test.mjs`) — 16 ảnh 4000×3000 ~5MB: **2.48s** (tuần tự trước đó 3.33s, nhanh ~26%), đủ 16 record, tất cả có thumb, không ảnh nào >600KB, lưới nạp ảnh 360px; ảnh 19MB (5000×4000) vẫn lưu đúng 1600px 793KB + thumb 360px.
+- [x] Commit + push; Pages build xong; live có `WEB_V = 'v8'`, `const step = files.some`, `sw.js` v8.
 
-## Đang làm — TÍNH NĂNG (2026-12-20, tiếp 6): giới hạn kích thước ảnh + thumbnail cho lưới
+## ĐÃ XONG (2026-12-20, tiếp 6): giới hạn kích thước ảnh + thumbnail cho lưới
 User: ảnh OPPO 3–8MB/tấm, 200–300 tấm sẽ nặng RAM và lưới cuộn khựng; cần resize cạnh dài 1600–2000px khi lưu và tách thumbnail cho lưới.
 ### Thiết kế chốt (web v7)
 - `downscale(file)`: `createImageBitmap(file, {imageOrientation:'from-image'})` (tự xoay theo EXIF) → nếu cạnh dài ≤1600 thì **giữ nguyên file gốc** (không nén lại — ảnh chụp từ app đã resize sẵn) → nếu lớn hơn thì canvas cạnh dài 1600 + `toBlob('image/jpeg', 0.85)`; luôn tạo thêm `thumb` cạnh dài 360.
